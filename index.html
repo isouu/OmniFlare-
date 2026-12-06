@@ -1,13 +1,36 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="OmniFlare website structure placeholder."
+      content="OmniFlare — Software development, web engineering, AI solutions, and custom digital systems."
+    />
+    <meta property="og:title" content="OmniFlare" />
+    <meta
+      property="og:description"
+      content="OmniFlare — Software development, web engineering, AI solutions, and custom digital systems."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
     />
     <title>OmniFlare</title>
+    <script>
+      (function () {
+        try {
+          var savedLang = localStorage.getItem('omniflare-lang');
+          if (savedLang === 'ar' || savedLang === 'fr' || savedLang === 'en') {
+            document.documentElement.lang = savedLang;
+            document.documentElement.dir = savedLang === 'ar' ? 'rtl' : 'ltr';
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

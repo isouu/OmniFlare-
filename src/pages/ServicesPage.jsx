@@ -1,24 +1,30 @@
-import ContentSection from '../components/sections/ContentSection.jsx'
+import ContentSection from '../components/sections/ContentSection.jsx';
+import ServiceCard from '../components/sections/ServiceCard.jsx';
+import Reveal from '../components/ui/Reveal.jsx';
+import { useApp } from '../context/AppContext.jsx';
+import { getServices } from '../data/services.js';
 
-function ServicesPage() {
+export function ServicesPage() {
+  const { lang, t } = useApp();
+  const services = getServices(lang);
+
   return (
-    <>
-      <h1>Services</h1>
-      <p>Placeholder introduction to the services offered by OmniFlare.</p>
-      <ContentSection id="service-one" title="Service One">
-        <p>Placeholder description for this service.</p>
-      </ContentSection>
-      <ContentSection id="service-two" title="Service Two">
-        <p>Placeholder description for this service.</p>
-      </ContentSection>
-      <ContentSection id="service-three" title="Service Three">
-        <p>Placeholder description for this service.</p>
-      </ContentSection>
-      <ContentSection id="process" title="How We Work">
-        <p>Placeholder content describing the service process.</p>
-      </ContentSection>
-    </>
-  )
+    <ContentSection
+      id="services"
+      kicker={t.sections.services.name}
+      title={t.sections.services.title}
+      description={t.sections.services.description}
+      className="pt-12"
+    >
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {services.map((service, idx) => (
+          <Reveal key={service.slug} delay={idx * 50}>
+            <ServiceCard service={service} />
+          </Reveal>
+        ))}
+      </div>
+    </ContentSection>
+  );
 }
 
-export default ServicesPage
+export default ServicesPage;

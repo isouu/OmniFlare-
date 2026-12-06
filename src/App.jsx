@@ -1,39 +1,32 @@
-import SiteLayout from './components/layout/SiteLayout.jsx'
-import AboutPage from './pages/AboutPage.jsx'
-import ContactPage from './pages/ContactPage.jsx'
-import HomePage from './pages/HomePage.jsx'
-import ServicesPage from './pages/ServicesPage.jsx'
-import WorkPage from './pages/WorkPage.jsx'
+import SiteLayout from './components/layout/SiteLayout.jsx';
+import { AppProvider, useApp } from './context/AppContext.jsx';
+import AboutPage from './pages/AboutPage.jsx';
+import ContactPage from './pages/ContactPage.jsx';
+import HomePage from './pages/HomePage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import ProjectsPage from './pages/ProjectsPage.jsx';
+import ServicesPage from './pages/ServicesPage.jsx';
 
-const pages = {
-  '/': HomePage,
-  '/about': AboutPage,
-  '/services': ServicesPage,
-  '/work': WorkPage,
-  '/contact': ContactPage,
+function RouteView() {
+  const { path } = useApp();
+
+  if (path === '/') return <HomePage />;
+  if (path === '/services') return <ServicesPage />;
+  if (path === '/projects' || path === '/work') return <ProjectsPage />;
+  if (path === '/about') return <AboutPage />;
+  if (path === '/contact') return <ContactPage />;
+
+  return <NotFoundPage />;
 }
 
-function App() {
-  const path = window.location.pathname.replace(/\/+$/, '') || '/'
-  const Page = pages[path] ?? NotFoundPage
-
+export function App() {
   return (
-    <SiteLayout>
-      <Page />
-    </SiteLayout>
-  )
+    <AppProvider>
+      <SiteLayout>
+        <RouteView />
+      </SiteLayout>
+    </AppProvider>
+  );
 }
 
-function NotFoundPage() {
-  return (
-    <>
-      <h1>Page not found</h1>
-      <p>The requested page does not exist.</p>
-      <p>
-        <a href="/">Return to the home page</a>
-      </p>
-    </>
-  )
-}
-
-export default App
+export default App;

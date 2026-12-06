@@ -1,21 +1,28 @@
-import ContentSection from '../components/sections/ContentSection.jsx'
+import ContactForm from '../components/sections/ContactForm.jsx';
+import ContentSection from '../components/sections/ContentSection.jsx';
+import WhereWeAreSection from '../components/sections/WhereWeAreSection.jsx';
+import { useApp } from '../context/AppContext.jsx';
 
-function ContactPage() {
+export function ContactPage() {
+  const { t } = useApp();
+
   return (
     <>
-      <h1>Contact</h1>
-      <p>Placeholder introduction for contacting OmniFlare.</p>
-      <ContentSection id="contact-details" title="Contact Details">
-        <p>Contact information placeholder.</p>
+      <ContentSection
+        id="contact"
+        kicker={t.sections.contact.name}
+        title={t.sections.contact.title}
+        description={t.sections.contact.description}
+        className="pt-12"
+      >
+        <div className="max-w-2xl">
+          <ContactForm />
+        </div>
       </ContentSection>
-      <ContentSection id="inquiry" title="Send an Inquiry">
-        <p>Contact form placeholder.</p>
-      </ContentSection>
-      <ContentSection id="location" title="Location">
-        <p>Location information placeholder.</p>
-      </ContentSection>
+
+      <WhereWeAreSection />
     </>
-  )
+  );
 }
 
-export default ContactPage
+export default ContactPage;
