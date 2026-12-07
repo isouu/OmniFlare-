@@ -1,11 +1,9 @@
 const COMPANY_DATA = {
   en: {
     why: [
-      { iconName: 'Sparkles', title: 'Innovation', description: 'Modern software and AI.' },
+      { iconName: 'Zap', title: 'Innovation', description: 'Modern software and AI.' },
       { iconName: 'ShieldCheck', title: 'Quality', description: 'Clean, tested code.' },
       { iconName: 'Cpu', title: 'Modern Tech', description: 'Up-to-date frameworks.' },
-      { iconName: 'Sliders', title: 'Tailored', description: 'Built for your goals.' },
-      { iconName: 'Server', title: 'Reliable', description: 'Stable performance.' },
       { iconName: 'LifeBuoy', title: 'Support', description: 'Continued updates.' },
     ],
     values: [
@@ -17,7 +15,7 @@ const COMPANY_DATA = {
     teamSlots: [
       { role: 'Software & Systems' },
       { role: 'Web & UI/UX' },
-      { role: 'AI & Automation' },
+      { role: 'AI & Solutions' },
     ],
     faq: [
       {
@@ -32,11 +30,9 @@ const COMPANY_DATA = {
   },
   fr: {
     why: [
-      { iconName: 'Sparkles', title: 'Innovation', description: 'Logiciels modernes et IA.' },
+      { iconName: 'Zap', title: 'Innovation', description: 'Logiciels modernes et IA.' },
       { iconName: 'ShieldCheck', title: 'Qualité', description: 'Code propre et testé.' },
       { iconName: 'Cpu', title: 'Tech Moderne', description: 'Outils actuels et durables.' },
-      { iconName: 'Sliders', title: 'Sur Mesure', description: 'Adapté à vos objectifs.' },
-      { iconName: 'Server', title: 'Fiabilité', description: 'Fonctionnement stable.' },
       { iconName: 'LifeBuoy', title: 'Support', description: 'Suivi continu.' },
     ],
     values: [
@@ -48,7 +44,7 @@ const COMPANY_DATA = {
     teamSlots: [
       { role: 'Logiciels & Systèmes' },
       { role: 'Web & UI/UX' },
-      { role: 'IA & Automatisation' },
+      { role: 'IA & Solutions' },
     ],
     faq: [
       {
@@ -63,11 +59,9 @@ const COMPANY_DATA = {
   },
   ar: {
     why: [
-      { iconName: 'Sparkles', title: 'الابتكار', description: 'برمجيات حديثة وذكاء اصطناعي.' },
+      { iconName: 'Zap', title: 'الابتكار', description: 'برمجيات حديثة وذكاء اصطناعي.' },
       { iconName: 'ShieldCheck', title: 'الجودة', description: 'كود نظيف ومختبر.' },
       { iconName: 'Cpu', title: 'تقنية حديثة', description: 'تقنيات متطورة.' },
-      { iconName: 'Sliders', title: 'حلول مخصصة', description: 'مصممة لأهدافك.' },
-      { iconName: 'Server', title: 'الاعتمادية', description: 'أداء مستقر.' },
       { iconName: 'LifeBuoy', title: 'الدعم', description: 'متابعة مستمرة.' },
     ],
     values: [
@@ -79,7 +73,7 @@ const COMPANY_DATA = {
     teamSlots: [
       { role: 'البرمجيات والأنظمة' },
       { role: 'الويب و UI/UX' },
-      { role: 'الذكاء الاصطناعي والأتمتة' },
+      { role: 'الذكاء الاصطناعي والحلول الذكية' },
     ],
     faq: [
       {

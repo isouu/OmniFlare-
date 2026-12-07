@@ -1,6 +1,6 @@
 import { Facebook, Instagram, Mail, MessageCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
-import { SOCIAL_LINKS } from '../../data/translations.js';
+import { CONTACT_EMAIL, SOCIAL_LINKS } from '../../data/translations.js';
 import Link from '../ui/Link.jsx';
 import LogoWordmark from '../ui/LogoWordmark.jsx';
 
@@ -19,6 +19,14 @@ export function SiteFooter() {
               <LogoWordmark size={32} textClass="text-base" />
             </Link>
             <p className="text-sm text-[#94A3B8]">{t.footer.tagline}</p>
+            <a
+              href={SOCIAL_LINKS.email}
+              dir="ltr"
+              className="inline-flex items-center gap-2 text-sm text-[#94A3B8] hover:text-[#39FF14] transition-colors"
+            >
+              <Mail size={14} strokeWidth={1.75} className="text-[#39FF14]" />
+              <span>{CONTACT_EMAIL}</span>
+            </a>
           </div>
 
           {/* 5 Navigation Links */}

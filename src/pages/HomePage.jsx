@@ -1,23 +1,20 @@
-import { Cpu, LifeBuoy, Server, ShieldCheck, Sliders, Sparkles } from 'lucide-react';
+import { Cpu, LifeBuoy, ShieldCheck, Zap } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import ContactForm from '../components/sections/ContactForm.jsx';
 import ContentSection from '../components/sections/ContentSection.jsx';
-import ProjectCard from '../components/sections/ProjectCard.jsx';
+import ProjectsShowcase from '../components/sections/ProjectsShowcase.jsx';
 import ServiceCard from '../components/sections/ServiceCard.jsx';
 import WhereWeAreSection from '../components/sections/WhereWeAreSection.jsx';
 import Button from '../components/ui/Button.jsx';
 import Reveal from '../components/ui/Reveal.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { getCompanyData } from '../data/company.js';
-import { getProjects } from '../data/projects.js';
 import { getServices } from '../data/services.js';
 
 const PILLAR_ICONS = {
-  Sparkles,
+  Zap,
   ShieldCheck,
   Cpu,
-  Sliders,
-  Server,
   LifeBuoy,
 };
 
@@ -30,7 +27,6 @@ export function HomePage() {
   const gridRef = useRef(null);
 
   const services = useMemo(() => getServices(lang), [lang]);
-  const projects = useMemo(() => getProjects(lang), [lang]);
   const company = useMemo(() => getCompanyData(lang), [lang]);
 
   useEffect(() => {
@@ -145,19 +141,23 @@ export function HomePage() {
           />
         </div>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[760px] flex-col items-center text-center">
-          <h1
-            id="home-hero-heading"
-            className="text-[36px] leading-[1.1] font-bold sm:text-[48px] lg:text-[56px] text-[#F8FAFC]"
-          >
-            {t.hero.titleBefore}
-            <span className="text-[#39FF14]">{t.hero.titleHighlight}</span>
-            {t.hero.titleAfter}
-          </h1>
+        <div className="relative z-10 mx-auto flex w-full max-w-[820px] flex-col items-center text-center">
+          <Reveal>
+            <h1
+              id="home-hero-heading"
+              className="text-[40px] leading-[1.1] font-bold sm:text-[48px] lg:text-[56px] text-[#F8FAFC]"
+            >
+              {t.hero.titleBefore}
+              <span className="text-[#39FF14]">{t.hero.titleHighlight}</span>
+              {t.hero.titleAfter}
+            </h1>
+          </Reveal>
 
-          <p className="mt-5 text-base sm:text-lg leading-relaxed text-[#94A3B8]">
-            {t.hero.description}
-          </p>
+          <Reveal delay={100}>
+            <p className="mt-5 text-base sm:text-lg leading-relaxed text-[#94A3B8] max-w-2xl">
+              {t.hero.description}
+            </p>
+          </Reveal>
 
           <div className="mt-8 flex flex-col items-center gap-3.5">
             <Button variant="primary" to="/#contact" showArrow className="min-w-[210px]">
@@ -193,13 +193,7 @@ export function HomePage() {
         title={t.sections.projects.title}
         description={t.sections.projects.description}
       >
-        <div className="grid gap-6 md:grid-cols-3">
-          {projects.map((project, idx) => (
-            <Reveal key={project.id} delay={idx * 60}>
-              <ProjectCard project={project} />
-            </Reveal>
-          ))}
-        </div>
+        <ProjectsShowcase />
       </ContentSection>
 
       {/* WHY CHOOSE OMNIFLARE */}
@@ -209,9 +203,9 @@ export function HomePage() {
         title={t.sections.why.title}
         description={t.sections.why.description}
       >
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {company.why.map((pillar, idx) => {
-            const Icon = PILLAR_ICONS[pillar.iconName] || Sparkles;
+            const Icon = PILLAR_ICONS[pillar.iconName] || Zap;
             return (
               <Reveal key={pillar.title} delay={idx * 50}>
                 <article className="glass-card glass-card-interactive group h-full">

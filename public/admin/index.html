@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://arkvtdsgseymnhiolgka.supabase.co https:; connect-src 'self' https://arkvtdsgseymnhiolgka.supabase.co wss://arkvtdsgseymnhiolgka.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';"
+    />
+    <title>OmniFlare Admin — Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./admin.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <!-- Guard screen while verifying Supabase session + admins role -->
+    <div id="auth-guard-loader" class="login-shell">
+      <div class="glass-card" style="padding: 24px 32px; text-align: center; border-color: rgba(57, 255, 20, 0.35)">
+        <p class="font-orbitron" style="margin: 0; font-size: 14px; color: #39ff14">Verifying Admin Session...</p>
+      </div>
+    </div>
+
+    <div id="admin-shell" class="admin-shell hidden">
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+      <aside id="sidebar" class="sidebar" aria-label="Admin Navigation">
+        <div class="sidebar-top">
+          <a href="/" class="brand-lockup" aria-label="OmniFlare Public Site">
+            <img src="/logo.svg" alt="" width="30" height="30" />
+            <span class="brand-name">Omni<span>Flare</span></span>
+          </a>
+          <button
+            id="sidebar-close-btn"
+            type="button"
+            class="btn btn-secondary btn-icon sidebar-close-btn"
+            aria-label="Close navigation"
+          >
+            &times;
+          </button>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-item active" data-nav="projects">
+            <span class="nav-item-label">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+              </svg>
+              <span data-i18n="navProjects">Projects</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="messages">
+            <span class="nav-item-label">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+              <span data-i18n="navMessages">Messages</span>
+            </span>
+            <span id="messages-badge" class="count-pill hidden">0</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px">
+            <div id="admin-user-email" class="user-chip" style="padding: 0"></div>
+            <span id="admin-role-badge" class="badge badge-published"></span>
+          </div>
+          <a href="/" class="btn btn-secondary" style="width: 100%" data-i18n="returnToWebsite">
+            Return to Website
+          </a>
+          <button id="logout-btn" type="button" class="btn btn-danger" style="width: 100%" data-i18n="navLogout">
+            Logout
+          </button>
+        </div>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              id="mobile-menu-btn"
+              type="button"
+              class="btn btn-secondary btn-icon mobile-menu-btn"
+              aria-label="Open navigation"
+            >
+              &#9776;
+            </button>
+            <h1 id="section-heading" class="topbar-title" data-i18n="navProjects">Projects</h1>
+          </div>
+
+          <div class="topbar-actions">
+            <button
+              id="topbar-msg-btn"
+              type="button"
+              class="topbar-msg-btn"
+              aria-label="Messages"
+              title="Messages"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+              <span id="topbar-msg-count" class="topbar-msg-count hidden">0</span>
+            </button>
+
+            <select
+              id="admin-lang-select"
+              class="select"
+              data-lang-select
+              aria-label="Language selector"
+              style="width: auto; min-height: 36px; padding: 4px 10px; font-size: 13px"
+            >
+              <option value="en">EN — English</option>
+              <option value="fr">FR — Français</option>
+              <option value="ar">AR — العربية</option>
+            </select>
+          </div>
+        </header>
+
+        <main class="content-wrap">
+          <!-- Stats Overview -->
+          <section class="stats-grid" aria-label="Overview Statistics">
+            <div class="glass-card stat-card">
+              <div class="stat-label" data-i18n="navProjects">Projects</div>
+              <div id="stat-projects-total" class="stat-value">0</div>
+            </div>
+            <div class="glass-card stat-card">
+              <div class="stat-label" data-i18n="statusPublished">Published</div>
+              <div id="stat-projects-published" class="stat-value neon">0</div>
+            </div>
+            <div class="glass-card stat-card">
+              <div class="stat-label" data-i18n="statusDraft">Draft</div>
+              <div id="stat-projects-draft" class="stat-value">0</div>
+            </div>
+            <button id="stat-messages-card" type="button" class="glass-card stat-card stat-card-link">
+              <div class="stat-label">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+                <span data-i18n="statNewMessages">New Messages</span>
+              </div>
+              <div id="stat-messages-new" class="stat-value orange">0</div>
+            </button>
+          </section>
+
+          <!-- PROJECTS SECTION -->
+          <section id="section-projects" aria-labelledby="section-heading">
+            <div class="toolbar">
+              <div class="toolbar-filters">
+                <div class="search-field-wrap">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                  </svg>
+                  <input
+                    id="projects-search"
+                    type="search"
+                    class="input"
+                    data-i18n-placeholder="searchProjects"
+                    placeholder="Search by #index, title, or tags..."
+                    aria-label="Search projects"
+                  />
+                </div>
+                <select id="projects-filter-status" class="select" aria-label="Filter by status">
+                  <option value="all" data-i18n="allStatuses">All Statuses</option>
+                  <option value="published" data-i18n="statusPublished">Published</option>
+                  <option value="draft" data-i18n="statusDraft">Draft</option>
+                  <option value="hidden" data-i18n="statusHidden">Hidden</option>
+                </select>
+                <select id="projects-filter-category" class="select" aria-label="Filter by category">
+                  <option value="all" data-i18n="allCategories">All Categories</option>
+                  <option value="web" data-i18n="catWeb">Web</option>
+                  <option value="ai" data-i18n="catAi">AI</option>
+                  <option value="mobile" data-i18n="catMobile">Mobile</option>
+                  <option value="desktop" data-i18n="catDesktop">Desktop App</option>
+                  <option value="design" data-i18n="catDesign">Design</option>
+                </select>
+              </div>
+
+              <button id="add-project-btn" type="button" class="btn btn-primary" data-i18n="addProject">
+                Add Project
+              </button>
+            </div>
+
+            <p style="margin: 0 0 12px; font-size: 12px; color: #94a3b8" data-i18n="dragHint">
+              Drag rows to reorder (updates sort_order)
+            </p>
+
+            <div id="projects-list" class="items-list"></div>
+          </section>
+
+          <!-- MESSAGES SECTION -->
+          <section id="section-messages" class="hidden" aria-label="Messages">
+            <div class="toolbar">
+              <select id="messages-filter" class="select" style="max-width: 240px" aria-label="Filter messages by status">
+                <option value="all" data-i18n="allStatuses">All Statuses</option>
+                <option value="new" data-i18n="msgNew">New</option>
+                <option value="replied" data-i18n="msgReplied">Replied</option>
+                <option value="archived" data-i18n="msgArchived">Archived</option>
+              </select>
+
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+                <label for="email-lang-select" class="field-label" data-i18n="emailLangLabel" style="white-space: nowrap">
+                  Email Language
+                </label>
+                <select id="email-lang-select" class="select" style="width: auto; min-width: 170px">
+                  <option value="en">EN — English</option>
+                  <option value="fr">FR — Français</option>
+                  <option value="ar">AR — العربية</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="messages-list" class="items-list"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- PROJECT ADD/EDIT MODAL -->
+    <div
+      id="project-modal"
+      class="modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+      aria-labelledby="project-modal-title"
+    >
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 id="project-modal-title" style="font-size: 18px" data-i18n="addProject">Add Project</h2>
+          <button id="project-modal-close" type="button" class="btn btn-secondary btn-icon" aria-label="Close modal">
+            &times;
+          </button>
+        </div>
+
+        <form id="project-form" style="display: flex; flex-direction: column; gap: 16px">
+          <input id="project-id" type="hidden" />
+          <input id="project-cover-url" type="hidden" />
+
+          <!-- Localized EN | FR | AR Tabs -->
+          <div>
+            <div class="tabs" role="tablist" aria-label="Project language tabs">
+              <button type="button" role="tab" class="tab-btn active" data-project-locale="en" aria-selected="true">EN</button>
+              <button type="button" role="tab" class="tab-btn" data-project-locale="fr" aria-selected="false">FR</button>
+              <button type="button" role="tab" class="tab-btn" data-project-locale="ar" aria-selected="false">AR</button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <div class="field-group">
+                <label for="project-title-input" class="field-label">Title (JSON EN/FR/AR)</label>
+                <input id="project-title-input" type="text" class="input" placeholder="Project title (EN)" />
+              </div>
+
+              <div class="field-group">
+                <label for="project-desc-input" class="field-label">Description (JSON EN/FR/AR)</label>
+                <textarea id="project-desc-input" class="textarea" placeholder="Project description (EN)"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cover Image Upload (WebP Compressed) -->
+          <div class="field-group">
+            <span class="field-label">Cover Image</span>
+            <div id="cover-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload cover image">
+              <p style="margin: 0; font-size: 13px; color: #cbd5e1" data-i18n="coverDrop">
+                Drag &amp; drop cover image or click to upload (compressed to WebP)
+              </p>
+              <p id="cover-upload-status" style="margin: 6px 0 0; font-size: 12px; color: #39ff14"></p>
+            </div>
+            <input id="project-cover-file" type="file" accept="image/*" class="sr-only" />
+            <div id="project-cover-preview-wrap" class="hidden" style="position: relative">
+              <img id="project-cover-preview" class="preview-cover" alt="Project cover preview" />
+              <button
+                id="project-cover-remove"
+                type="button"
+                class="btn btn-danger btn-icon"
+                style="margin-top: 8px"
+              >
+                Remove Cover
+              </button>
+            </div>
+          </div>
+
+          <!-- Gallery Images Upload (WebP Compressed) -->
+          <div class="field-group">
+            <span class="field-label">Gallery Images</span>
+            <div id="gallery-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload gallery images">
+              <p style="margin: 0; font-size: 13px; color: #cbd5e1" data-i18n="galleryDrop">
+                Drag &amp; drop gallery images or click to upload multiple WebP files
+              </p>
+              <p id="gallery-upload-status" style="margin: 6px 0 0; font-size: 12px; color: #39ff14"></p>
+            </div>
+            <input id="project-gallery-file" type="file" accept="image/*" multiple class="sr-only" />
+            <div id="project-gallery-grid" class="gallery-grid"></div>
+          </div>
+
+          <!-- Tags Chip Input -->
+          <div class="field-group">
+            <label for="project-tag-input" class="field-label">Tags</label>
+            <div id="project-tags-box" class="chip-box">
+              <div id="project-tags-chips" style="display: contents"></div>
+              <input
+                id="project-tag-input"
+                type="text"
+                class="chip-input"
+                data-i18n-placeholder="tagsHint"
+                placeholder="Type a tag and press Enter"
+              />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="project-category" class="field-label">Category</label>
+              <select id="project-category" class="select">
+                <option value="web" data-i18n="catWeb">Web</option>
+                <option value="ai" data-i18n="catAi">AI</option>
+                <option value="mobile" data-i18n="catMobile">Mobile</option>
+                <option value="desktop" data-i18n="catDesktop">Desktop App</option>
+                <option value="design" data-i18n="catDesign">Design</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="project-status" class="field-label">Status</label>
+              <select id="project-status" class="select">
+                <option value="draft" data-i18n="statusDraft">Draft</option>
+                <option value="published" data-i18n="statusPublished">Published</option>
+                <option value="hidden" data-i18n="statusHidden">Hidden</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="project-live-url" class="field-label">Live URL</label>
+              <input id="project-live-url" type="url" class="input" placeholder="https://example.com" />
+            </div>
+
+            <div class="field-group">
+              <label for="project-repo-url" class="field-label">Repository URL</label>
+              <input id="project-repo-url" type="url" class="input" placeholder="https://github.com/..." />
+            </div>
+          </div>
+
+          <label class="switch-row">
+            <input id="project-featured" type="checkbox" class="switch-input" />
+            <span data-i18n="featured">Featured</span>
+          </label>
+
+          <div class="modal-footer">
+            <button id="project-modal-cancel" type="button" class="btn btn-secondary" data-i18n="cancel">
+              Cancel
+            </button>
+            <button id="project-save-btn" type="submit" class="btn btn-primary" data-i18n="save">
+              Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- CONFIRM DELETE MODAL -->
+    <div
+      id="confirm-modal"
+      class="modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+      aria-labelledby="confirm-title"
+    >
+      <div class="modal-panel modal-panel-sm">
+        <div class="modal-header">
+          <h2 id="confirm-title" style="font-size: 18px" data-i18n="confirmDeleteTitle">Confirm Deletion</h2>
+          <button id="confirm-close" type="button" class="btn btn-secondary btn-icon" aria-label="Close modal">
+            &times;
+          </button>
+        </div>
+        <p id="confirm-message" style="margin: 0; font-size: 14px; color: #cbd5e1" data-i18n="confirmDeleteBody">
+          This action cannot be undone. Are you sure you want to delete this item?
+        </p>
+        <div class="modal-footer">
+          <button id="confirm-cancel" type="button" class="btn btn-secondary" data-i18n="cancel">Cancel</button>
+          <button id="confirm-ok" type="button" class="btn btn-danger" data-i18n="confirmDeleteBtn">
+            Delete Permanently
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+    <script type="module">
+      import { logout, requireAdmin } from './js/auth.js';
+      import { initProjectsSection, loadProjects, renderProjects } from './js/projects.js';
+      import {
+        getDict,
+        initLanguageSwitcher,
+        initMessagesSection,
+        loadMessages,
+      } from './js/ui.js';
+
+      let activeSection = 'projects';
+      let verifiedRole = 'admin';
+
+      function updateRoleBadge() {
+        const badge = document.getElementById('admin-role-badge');
+        if (!badge) return;
+        const dict = getDict();
+        badge.textContent = verifiedRole === 'admin' ? dict.roleAdmin : dict.roleEditor;
+      }
+
+      function setSection(name) {
+        activeSection = name;
+        const sections = ['projects', 'messages'];
+        sections.forEach((s) => {
+          document.getElementById(`section-${s}`)?.classList.toggle('hidden', s !== name);
+        });
+
+        document.querySelectorAll('[data-nav]').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-nav') === name);
+        });
+
+        const heading = document.getElementById('section-heading');
+        const dict = getDict();
+        if (heading) {
+          const map = {
+            projects: dict.navProjects,
+            messages: dict.navMessages,
+          };
+          heading.textContent = map[name] || dict.navProjects;
+        }
+        closeMobileSidebar();
+      }
+
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      function openMobileSidebar() {
+        sidebar?.classList.add('open');
+        backdrop?.classList.remove('hidden');
+      }
+      function closeMobileSidebar() {
+        sidebar?.classList.remove('open');
+        backdrop?.classList.add('hidden');
+      }
+
+      async function bootstrap() {
+        const auth = await requireAdmin();
+        if (!auth) return;
+
+        verifiedRole = auth.role;
+        document.getElementById('auth-guard-loader')?.classList.add('hidden');
+        document.getElementById('admin-shell')?.classList.remove('hidden');
+
+        const emailEl = document.getElementById('admin-user-email');
+        if (emailEl) emailEl.textContent = auth.session.user.email || '';
+
+        initLanguageSwitcher(() => {
+          setSection(activeSection);
+          updateRoleBadge();
+          renderProjects();
+          loadMessages();
+        });
+        updateRoleBadge();
+
+        document.querySelectorAll('[data-nav]').forEach((btn) => {
+          btn.addEventListener('click', () => setSection(btn.getAttribute('data-nav')));
+        });
+        document.getElementById('topbar-msg-btn')?.addEventListener('click', () => setSection('messages'));
+        document.getElementById('stat-messages-card')?.addEventListener('click', () => setSection('messages'));
+
+        document.getElementById('mobile-menu-btn')?.addEventListener('click', openMobileSidebar);
+        document.getElementById('sidebar-close-btn')?.addEventListener('click', closeMobileSidebar);
+        backdrop?.addEventListener('click', closeMobileSidebar);
+        document.getElementById('logout-btn')?.addEventListener('click', logout);
+
+        initProjectsSection();
+        initMessagesSection();
+
+        setSection('projects');
+        await Promise.all([loadProjects(), loadMessages()]);
+      }
+
+      bootstrap();
+    </script>
+  </body>
+</html>

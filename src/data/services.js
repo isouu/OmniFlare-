@@ -16,19 +16,13 @@ const SERVICES_DATA = {
       slug: 'ai-machine-learning',
       iconName: 'Cpu',
       title: 'AI & Machine Learning',
-      shortDescription: 'Practical AI tools and smart automation.',
+      shortDescription: 'Practical AI tools and intelligent systems.',
     },
     {
       slug: 'ui-ux-design',
       iconName: 'Layers',
       title: 'UI/UX Design',
       shortDescription: 'Clean interfaces built for clarity.',
-    },
-    {
-      slug: 'automation-integrations',
-      iconName: 'Workflow',
-      title: 'Automation & Integrations',
-      shortDescription: 'Connected workflows and automated tasks.',
     },
     {
       slug: 'custom-digital-solutions',
@@ -54,19 +48,13 @@ const SERVICES_DATA = {
       slug: 'ai-machine-learning',
       iconName: 'Cpu',
       title: 'IA & Machine Learning',
-      shortDescription: 'Outils IA et automatisation intelligente.',
+      shortDescription: 'Outils IA et systèmes intelligents.',
     },
     {
       slug: 'ui-ux-design',
       iconName: 'Layers',
       title: 'Design UI/UX',
       shortDescription: 'Interfaces claires et intuitives.',
-    },
-    {
-      slug: 'automation-integrations',
-      iconName: 'Workflow',
-      title: 'Automatisation & Intégrations',
-      shortDescription: 'Outils connectés et flux automatisés.',
     },
     {
       slug: 'custom-digital-solutions',
@@ -99,12 +87,6 @@ const SERVICES_DATA = {
       iconName: 'Layers',
       title: 'تصميم واجهات وتجربة المستخدم',
       shortDescription: 'واجهات واضحة وسهلة الاستخدام.',
-    },
-    {
-      slug: 'automation-integrations',
-      iconName: 'Workflow',
-      title: 'الأتمتة وربط الأنظمة',
-      shortDescription: 'ربط الأدوات وأتمتة المهام.',
     },
     {
       slug: 'custom-digital-solutions',

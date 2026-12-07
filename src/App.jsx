@@ -10,6 +10,15 @@ import ServicesPage from './pages/ServicesPage.jsx';
 function RouteView() {
   const { path } = useApp();
 
+  if (path === '/admin' || path === '/admin/') {
+    window.location.replace('/admin/index.html');
+    return null;
+  }
+  if (path === '/admin/login') {
+    window.location.replace('/admin/login.html');
+    return null;
+  }
+
   if (path === '/') return <HomePage />;
   if (path === '/services') return <ServicesPage />;
   if (path === '/projects' || path === '/work') return <ProjectsPage />;

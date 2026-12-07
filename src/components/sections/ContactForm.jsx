@@ -1,10 +1,12 @@
-import { AlertCircle, CheckCircle2, Send } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Mail, Send } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import { CONTACT_EMAIL, SOCIAL_LINKS } from '../../data/translations.js';
+import { submitContactMessage } from '../../lib/supabasePublic.js';
 import Button from '../ui/Button.jsx';
 
 export function ContactForm() {
-  const { t, showToast } = useApp();
+  const { lang, t, showToast } = useApp();
   const c = t.sections.contact;
   const [form, setForm] = useState({
     name: '',
@@ -13,7 +15,9 @@ export function ContactForm() {
     message: '',
   });
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const validate = () => {
     const next = {};
@@ -29,8 +33,10 @@ export function ContactForm() {
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
+
     if (!validate()) {
       showToast({
         title: c.errSubject,
@@ -39,12 +45,30 @@ export function ContactForm() {
       });
       return;
     }
-    setSubmitted(true);
-    showToast({
-      title: c.formSuccessTitle,
-      description: c.formSuccessDesc,
-      variant: 'success',
-    });
+
+    setSending(true);
+    try {
+      await submitContactMessage({ ...form, lang });
+      setSubmitted(true);
+      showToast({
+        title: c.formSuccessTitle,
+        description: c.formSuccessDesc,
+        variant: 'success',
+      });
+    } catch (err) {
+      const msg =
+        err.code === 'RATE_LIMIT_EXCEEDED' || err.status === 429
+          ? c.errRateLimit
+          : err.message || 'Unable to send message right now.';
+      setSubmitError(msg);
+      showToast({
+        title: c.name,
+        description: msg,
+        variant: 'error',
+      });
+    } finally {
+      setSending(false);
+    }
   };
 
   if (submitted) {
@@ -63,6 +87,7 @@ export function ContactForm() {
             setSubmitted(false);
             setForm({ name: '', email: '', subject: '', message: '' });
             setErrors({});
+            setSubmitError('');
           }}
         >
           {c.formReset}
@@ -77,6 +102,16 @@ export function ContactForm() {
       noValidate
       className="glass-card glass-card-neon space-y-5"
     >
+      {submitError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+        >
+          <AlertCircle size={17} className="mt-0.5 shrink-0 text-red-400" />
+          <span>{submitError}</span>
+        </div>
+      )}
+
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="contact-name" className="block text-sm font-medium text-[#F8FAFC]">
@@ -156,10 +191,27 @@ export function ContactForm() {
         )}
       </div>
 
-      <Button type="submit" variant="primary" className="w-full sm:w-auto">
-        <Send size={16} strokeWidth={1.75} />
-        <span>{c.formSubmit}</span>
-      </Button>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <Button type="submit" variant="primary" disabled={sending} className="w-full sm:w-auto">
+            <Send size={16} strokeWidth={1.75} />
+            <span>{c.formSubmit}</span>
+          </Button>
+          <p className="inline-flex items-center gap-1.5 text-xs text-[#94A3B8]">
+            <Clock size={13} className="shrink-0 text-[#39FF14]" />
+            <span>{c.responseTimeNote}</span>
+          </p>
+        </div>
+
+        <a
+          href={SOCIAL_LINKS.email}
+          dir="ltr"
+          className="inline-flex items-center gap-2 text-sm text-[#94A3B8] hover:text-[#39FF14] transition-colors"
+        >
+          <Mail size={15} strokeWidth={1.75} className="text-[#39FF14]" />
+          <span>{CONTACT_EMAIL}</span>
+        </a>
+      </div>
     </form>
   );
 }

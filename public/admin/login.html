@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://arkvtdsgseymnhiolgka.supabase.co https:; connect-src 'self' https://arkvtdsgseymnhiolgka.supabase.co wss://arkvtdsgseymnhiolgka.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';"
+    />
+    <title>OmniFlare Admin — Sign In</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./admin.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <main class="login-shell">
+      <section class="glass-card login-card" aria-labelledby="login-heading">
+        <div class="login-header">
+          <a href="/" class="brand-lockup" aria-label="OmniFlare Home">
+            <img src="/logo.svg" alt="" width="34" height="34" />
+            <span class="brand-name">Omni<span>Flare</span></span>
+          </a>
+
+          <select
+            id="login-lang-select"
+            class="select"
+            data-lang-select
+            aria-label="Language selector"
+            style="width: auto; min-height: 36px; padding: 4px 10px; font-size: 13px"
+          >
+            <option value="en">EN — English</option>
+            <option value="fr">FR — Français</option>
+            <option value="ar">AR — العربية</option>
+          </select>
+        </div>
+
+        <h1 id="login-heading" class="font-orbitron" style="font-size: 22px; margin-bottom: 6px" data-i18n="loginTitle">
+          Admin Sign In
+        </h1>
+        <p style="margin: 0 0 22px; font-size: 13px; color: #94a3b8" data-i18n="loginSubtitle">
+          Sign in with your OmniFlare administrator account.
+        </p>
+
+        <div id="login-error" class="alert-error hidden" role="alert"></div>
+
+        <form id="login-form" novalidate style="display: flex; flex-direction: column; gap: 16px">
+          <div class="field-group">
+            <label for="login-email" class="field-label" data-i18n="email">Email</label>
+            <input
+              id="login-email"
+              type="email"
+              class="input"
+              autocomplete="email"
+              required
+              placeholder="Enter your email"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="login-password" class="field-label" data-i18n="password">Password</label>
+            <input
+              id="login-password"
+              type="password"
+              class="input"
+              autocomplete="current-password"
+              required
+              placeholder="••••••••••••"
+            />
+          </div>
+
+          <button id="login-submit" type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px" data-i18n="signIn">
+            Sign In
+          </button>
+
+          <a href="/" class="btn btn-secondary" style="width: 100%" data-i18n="returnToWebsite">
+            Return to Website
+          </a>
+        </form>
+      </section>
+    </main>
+
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+    <script type="module">
+      import { initLoginPage } from './js/auth.js';
+      initLoginPage();
+    </script>
+  </body>
+</html>
