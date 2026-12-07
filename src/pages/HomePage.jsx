@@ -169,15 +169,6 @@ export function HomePage() {
             </Button>
           </div>
         </div>
-
-        <Link
-          to="/#services"
-          aria-label={t.hero.scrollDown}
-          title={t.hero.scrollDown}
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#141B19]/70 text-[#94A3B8] backdrop-blur-md transition-all duration-200 hover:-translate-y-1 hover:border-[#39FF14]/70 hover:text-[#39FF14]"
-        >
-          <ChevronDown size={18} strokeWidth={1.75} />
-        </Link>
       </section>
 
       {/* SERVICES SECTION */}

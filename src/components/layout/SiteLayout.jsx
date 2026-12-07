@@ -1,4 +1,5 @@
 import { useApp } from '../../context/AppContext.jsx';
+import ScrollToTopButton from '../ui/ScrollToTopButton.jsx';
 import ToastContainer from '../ui/ToastContainer.jsx';
 import SiteFooter from './SiteFooter.jsx';
 import SiteHeader from './SiteHeader.jsx';
@@ -13,6 +14,7 @@ export function SiteLayout({ children }) {
         {children}
       </main>
       <SiteFooter />
+      <ScrollToTopButton />
       <ToastContainer />
     </div>
   );
