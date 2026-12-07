@@ -1,4 +1,4 @@
-import { ChevronDown, Cpu, LifeBuoy, Server, ShieldCheck, Sliders, Sparkles } from 'lucide-react';
+import { Cpu, LifeBuoy, Server, ShieldCheck, Sliders, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import ContactForm from '../components/sections/ContactForm.jsx';
 import ContentSection from '../components/sections/ContentSection.jsx';
@@ -6,7 +6,6 @@ import ProjectCard from '../components/sections/ProjectCard.jsx';
 import ServiceCard from '../components/sections/ServiceCard.jsx';
 import WhereWeAreSection from '../components/sections/WhereWeAreSection.jsx';
 import Button from '../components/ui/Button.jsx';
-import Link from '../components/ui/Link.jsx';
 import Reveal from '../components/ui/Reveal.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { getCompanyData } from '../data/company.js';
@@ -152,7 +151,7 @@ export function HomePage() {
             className="text-[36px] leading-[1.1] font-bold sm:text-[48px] lg:text-[56px] text-[#F8FAFC]"
           >
             {t.hero.titleBefore}
-            <span className="text-[#FF6A00]">{t.hero.titleHighlight}</span>
+            <span className="text-[#39FF14]">{t.hero.titleHighlight}</span>
             {t.hero.titleAfter}
           </h1>
 

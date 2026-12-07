@@ -54,7 +54,7 @@ export function WhereWeAreSection() {
           <div className="glass-card glass-card-interactive group relative flex h-full min-h-[260px] flex-col items-center justify-center bg-[#141B19] text-center">
             <span
               aria-hidden="true"
-              className="absolute top-4 ltr:right-4 rtl:left-4 h-1.5 w-1.5 rounded-full bg-[#FF6A00]/60 transition-colors duration-300 group-hover:bg-[#FF6A00]"
+              className="absolute top-4 ltr:right-4 rtl:left-4 h-1.5 w-1.5 rounded-full bg-white/30 transition-colors duration-300 group-hover:bg-[#39FF14]"
             />
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#39FF14]/40 bg-[#0B0F0E] text-[#39FF14] transition-colors duration-300 group-hover:border-[#39FF14]">
               <MapPin size={26} strokeWidth={1.75} />

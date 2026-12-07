@@ -21,7 +21,7 @@ export function ServiceCard({ service }) {
           </div>
           <span
             aria-hidden="true"
-            className="h-1.5 w-1.5 rounded-full bg-[#FF6A00]/55 transition-colors duration-300 group-hover:bg-[#FF6A00]"
+            className="h-1.5 w-1.5 rounded-full bg-white/30 transition-colors duration-300 group-hover:bg-[#39FF14]"
           />
         </div>
 

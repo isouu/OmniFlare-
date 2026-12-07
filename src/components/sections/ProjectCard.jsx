@@ -10,7 +10,7 @@ export function ProjectCard({ project }) {
         <div className="relative flex aspect-[4/3] w-full flex-col items-center justify-center rounded-[12px] border border-white/10 bg-[#141B19] p-6 text-center transition-colors duration-300 group-hover:border-[#39FF14]/35">
           <span
             aria-hidden="true"
-            className="absolute top-3 ltr:right-3 rtl:left-3 h-1.5 w-1.5 rounded-full bg-[#FF6A00]/55 transition-colors duration-300 group-hover:bg-[#FF6A00]"
+            className="absolute top-3 ltr:right-3 rtl:left-3 h-1.5 w-1.5 rounded-full bg-white/30 transition-colors duration-300 group-hover:bg-[#39FF14]"
           />
           <FolderGit2 size={28} strokeWidth={1.5} className="text-[#39FF14]" />
           <p className="mt-3 text-xs font-medium text-[#94A3B8]">
