@@ -1,33 +1,31 @@
-import { Cpu, LifeBuoy, ShieldCheck, Zap } from 'lucide-react';
+import { Clock, MapPin, Zap } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import ContactForm from '../components/sections/ContactForm.jsx';
 import ContentSection from '../components/sections/ContentSection.jsx';
+import DirectContactCard from '../components/sections/DirectContactCard.jsx';
+import FaqChatBox from '../components/sections/FaqChatBox.jsx';
+import PricingSection from '../components/sections/PricingSection.jsx';
+import ProcessSection from '../components/sections/ProcessSection.jsx';
 import ProjectsShowcase from '../components/sections/ProjectsShowcase.jsx';
+import SectorsMarquee from '../components/sections/SectorsMarquee.jsx';
 import ServiceCard from '../components/sections/ServiceCard.jsx';
-import WhereWeAreSection from '../components/sections/WhereWeAreSection.jsx';
+import TestimonialsSection from '../components/sections/TestimonialsSection.jsx';
+import WebsiteQuizSection from '../components/sections/WebsiteQuizSection.jsx';
+import WhyChooseSection from '../components/sections/WhyChooseSection.jsx';
 import Button from '../components/ui/Button.jsx';
 import Reveal from '../components/ui/Reveal.jsx';
 import { useApp } from '../context/AppContext.jsx';
-import { getCompanyData } from '../data/company.js';
 import { getServices } from '../data/services.js';
-
-const PILLAR_ICONS = {
-  Zap,
-  ShieldCheck,
-  Cpu,
-  LifeBuoy,
-};
 
 const SPOTLIGHT_RADIUS = 275; // 550px diameter
 
 export function HomePage() {
-  const { lang, t } = useApp();
+  const { lang, theme, t } = useApp();
   const heroRef = useRef(null);
   const glowRef = useRef(null);
   const gridRef = useRef(null);
 
   const services = useMemo(() => getServices(lang), [lang]);
-  const company = useMemo(() => getCompanyData(lang), [lang]);
 
   useEffect(() => {
     const heroEl = heroRef.current;
@@ -105,14 +103,21 @@ export function HomePage() {
     };
   }, []);
 
+  const gridLineColor =
+    theme === 'dark' ? 'rgba(56, 189, 248, 0.09)' : 'rgba(37, 99, 235, 0.12)';
+  const spotlightGradient =
+    theme === 'dark'
+      ? 'radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(37, 99, 235, 0.09) 45%, transparent 72%)'
+      : 'radial-gradient(circle, rgba(37, 99, 235, 0.16) 0%, rgba(56, 189, 248, 0.07) 45%, transparent 72%)';
+
   return (
     <>
-      {/* HERO SECTION: 85vh centered, spotlight + masked grid, Get Started + Explore Services stacked, no extra icons */}
+      {/* HERO SECTION */}
       <section
         id="hero"
         ref={heroRef}
         aria-labelledby="home-hero-heading"
-        className="relative flex min-h-[85vh] items-center justify-center overflow-hidden px-4 pt-12 pb-20 sm:px-6 lg:px-8 scroll-mt-24"
+        className="relative flex min-h-[86vh] items-center justify-center overflow-hidden px-4 pt-14 pb-20 sm:px-6 sm:pt-20 sm:pb-24 lg:px-8 scroll-mt-24"
       >
         <div
           aria-hidden="true"
@@ -122,8 +127,7 @@ export function HomePage() {
             ref={gridRef}
             className="absolute inset-0"
             style={{
-              backgroundImage:
-                'linear-gradient(to right, rgba(57, 255, 20, 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(57, 255, 20, 0.08) 1px, transparent 1px)',
+              backgroundImage: `linear-gradient(to right, ${gridLineColor} 1px, transparent 1px), linear-gradient(to bottom, ${gridLineColor} 1px, transparent 1px)`,
               backgroundSize: '44px 44px',
               maskImage:
                 'radial-gradient(280px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(0, 0, 0, 1) 0%, transparent 100%)',
@@ -134,41 +138,59 @@ export function HomePage() {
           <div
             ref={glowRef}
             className="absolute top-0 left-0 h-[550px] w-[550px] rounded-full blur-[56px] will-change-transform"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(57, 255, 20, 0.22) 0%, rgba(57, 255, 20, 0.08) 45%, transparent 72%)',
-            }}
+            style={{ background: spotlightGradient }}
           />
         </div>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[820px] flex-col items-center text-center">
+        <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center">
           <Reveal>
             <h1
               id="home-hero-heading"
-              className="text-[40px] leading-[1.1] font-bold sm:text-[48px] lg:text-[56px] text-[#F8FAFC]"
+              className="text-[clamp(2.65rem,6.4vw,5.25rem)] leading-[1.04] font-extrabold tracking-[-0.035em] rtl:tracking-normal rtl:leading-[1.16] text-slate-900 dark:text-[#F8FAFC]"
             >
               {t.hero.titleBefore}
-              <span className="text-[#39FF14]">{t.hero.titleHighlight}</span>
+              <span className="text-blue-600 dark:text-[#38BDF8] dark:drop-shadow-[0_0_28px_rgba(56,189,248,0.22)]">
+                {t.hero.titleHighlight}
+              </span>
               {t.hero.titleAfter}
             </h1>
           </Reveal>
 
-          <Reveal delay={100}>
-            <p className="mt-5 text-base sm:text-lg leading-relaxed text-[#94A3B8] max-w-2xl">
+          <Reveal delay={90}>
+            <p className="mt-7 max-w-2xl text-base sm:text-xl leading-relaxed text-slate-600 dark:text-[#94A3B8]">
               {t.hero.description}
             </p>
           </Reveal>
 
-          <div className="mt-8 flex flex-col items-center gap-3.5">
-            <Button variant="primary" to="/#contact" showArrow className="min-w-[210px]">
+          <div className="mt-10 flex w-full flex-col items-center justify-center gap-4 sm:w-auto sm:flex-row">
+            <Button variant="primary" to="/#contact" showArrow className="w-full sm:w-auto min-w-[230px]">
               {t.nav.cta}
             </Button>
-            <Button variant="secondary" to="/#services" className="min-w-[210px]">
+            <Button variant="glass" to="/#services" className="w-full sm:w-auto min-w-[230px]">
               {t.hero.primaryCta}
             </Button>
           </div>
+
+          {/* Unboxed Architectural Studio Metadata Rail: 58 Wilayas + Real Working Hours + 24h Quote */}
+          <div className="mt-12 grid w-full max-w-3xl gap-y-3 border-t border-slate-200/80 pt-7 text-xs sm:text-[13px] font-medium text-slate-600 dark:border-white/10 dark:text-[#94A3B8] sm:grid-cols-3 sm:divide-x rtl:sm:divide-x-reverse sm:divide-slate-200/80 dark:sm:divide-white/10">
+            <div className="flex items-center justify-center gap-2 px-3 tabular-nums">
+              <MapPin size={14} strokeWidth={1.85} className="shrink-0 text-blue-600 dark:text-[#38BDF8]" />
+              <span>{t.businessMeta.wilayasValue}</span>
+            </div>
+            <div className="flex items-center justify-center gap-2 px-3 tabular-nums">
+              <Clock size={14} strokeWidth={1.85} className="shrink-0 text-blue-600 dark:text-[#38BDF8]" />
+              <span>{t.businessMeta.hoursValue}</span>
+            </div>
+            <div className="flex items-center justify-center gap-2 px-3 tabular-nums">
+              <Zap size={14} strokeWidth={1.85} className="shrink-0 text-blue-600 dark:text-[#38BDF8]" />
+              <span>{t.businessMeta.responseValue}</span>
+            </div>
+          </div>
         </div>
       </section>
+
+      {/* DUAL-ROW TEXT-ONLY SECTORS MARQUEE DIRECTLY BELOW HERO */}
+      <SectorsMarquee />
 
       {/* SERVICES SECTION */}
       <ContentSection
@@ -196,111 +218,39 @@ export function HomePage() {
         <ProjectsShowcase />
       </ContentSection>
 
+      {/* PRICING SECTION */}
+      <PricingSection />
+
+      {/* INTERACTIVE FIT QUIZ */}
+      <WebsiteQuizSection />
+
+      {/* WORK PROCESS & TERMS SECTION */}
+      <ProcessSection />
+
       {/* WHY CHOOSE OMNIFLARE */}
-      <ContentSection
-        id="why-omniflare"
-        kicker={t.sections.why.name}
-        title={t.sections.why.title}
-        description={t.sections.why.description}
-      >
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {company.why.map((pillar, idx) => {
-            const Icon = PILLAR_ICONS[pillar.iconName] || Zap;
-            return (
-              <Reveal key={pillar.title} delay={idx * 50}>
-                <article className="glass-card glass-card-interactive group h-full">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#141B19] text-[#39FF14] transition-colors duration-300 group-hover:border-[#39FF14]/50">
-                    <Icon size={18} strokeWidth={1.75} />
-                  </div>
-                  <h3 className="mt-5 text-xl font-semibold text-[#F8FAFC] transition-colors duration-300 group-hover:text-[#39FF14]">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
-                    {pillar.description}
-                  </p>
-                </article>
-              </Reveal>
-            );
-          })}
-        </div>
-      </ContentSection>
+      <WhyChooseSection />
 
-      {/* WHERE WE ARE SPOT (Algeria) */}
-      <WhereWeAreSection />
+      {/* CLIENT REVIEWS SECTION */}
+      <TestimonialsSection />
 
-      {/* ABOUT US */}
-      <ContentSection
-        id="about"
-        kicker={t.sections.about.name}
-        title={t.sections.about.title}
-      >
-        <div className="grid gap-6 lg:grid-cols-12">
-          <Reveal className="lg:col-span-6">
-            <div className="glass-card glass-card-interactive h-full space-y-6">
-              <div>
-                <h3 className="text-xl font-semibold text-[#F8FAFC]">
-                  {t.sections.about.missionTitle}
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#94A3B8]">
-                  {t.sections.about.missionText}
-                </p>
-              </div>
+      {/* FAQ CHAT SECTION */}
+      <FaqChatBox />
 
-              <div className="grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-2">
-                {company.values.map((val) => (
-                  <div key={val.title}>
-                    <h4 className="text-sm font-semibold text-[#F8FAFC]">{val.title}</h4>
-                    <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
-                      {val.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-
-          <Reveal delay={80} className="lg:col-span-6">
-            <div className="glass-card glass-card-interactive h-full space-y-5">
-              <h3 className="text-xl font-semibold text-[#F8FAFC]">
-                {t.sections.about.teamTitle}
-              </h3>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {company.teamSlots.map((slot) => (
-                  <div
-                    key={slot.role}
-                    className="rounded-xl border border-white/10 bg-[#141B19] p-4 transition-colors duration-300 hover:border-[#39FF14]/40"
-                  >
-                    <p className="text-xs font-medium text-[#39FF14]">{slot.role}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="border-t border-white/10 pt-5 space-y-3">
-                <h4 className="text-sm font-semibold text-[#F8FAFC]">
-                  {t.sections.about.faqTitle}
-                </h4>
-                {company.faq.map((item) => (
-                  <div key={item.q}>
-                    <p className="text-xs font-medium text-[#F8FAFC]">{item.q}</p>
-                    <p className="mt-0.5 text-xs text-[#94A3B8]">{item.a}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </ContentSection>
-
-      {/* CONTACT SECTION */}
+      {/* CONTACT SECTION: Form + Direct Contact & Location Side-by-Side */}
       <ContentSection
         id="contact"
         kicker={t.sections.contact.name}
         title={t.sections.contact.title}
         description={t.sections.contact.description}
       >
-        <Reveal className="max-w-2xl">
-          <ContactForm />
-        </Reveal>
+        <div className="grid gap-6 lg:grid-cols-12 items-stretch">
+          <Reveal className="lg:col-span-7">
+            <ContactForm />
+          </Reveal>
+          <Reveal delay={80} className="lg:col-span-5">
+            <DirectContactCard />
+          </Reveal>
+        </div>
       </ContentSection>
     </>
   );

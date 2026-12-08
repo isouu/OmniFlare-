@@ -13,10 +13,10 @@ const SERVICES_DATA = {
       shortDescription: 'Fast, responsive websites and web apps.',
     },
     {
-      slug: 'ai-machine-learning',
-      iconName: 'Cpu',
-      title: 'AI & Machine Learning',
-      shortDescription: 'Practical AI tools and intelligent systems.',
+      slug: 'business-systems',
+      iconName: 'Workflow',
+      title: 'E-Commerce & Business Systems',
+      shortDescription: 'Online stores, ERP, and management dashboards.',
     },
     {
       slug: 'ui-ux-design',
@@ -45,10 +45,10 @@ const SERVICES_DATA = {
       shortDescription: 'Sites web et applications responsives.',
     },
     {
-      slug: 'ai-machine-learning',
-      iconName: 'Cpu',
-      title: 'IA & Machine Learning',
-      shortDescription: 'Outils IA et systèmes intelligents.',
+      slug: 'business-systems',
+      iconName: 'Workflow',
+      title: 'E-Commerce & Systèmes de Gestion',
+      shortDescription: 'Boutiques en ligne, ERP et tableaux de bord.',
     },
     {
       slug: 'ui-ux-design',
@@ -77,10 +77,10 @@ const SERVICES_DATA = {
       shortDescription: 'مواقع وتطبيقات ويب سريعة ومتجاوبة.',
     },
     {
-      slug: 'ai-machine-learning',
-      iconName: 'Cpu',
-      title: 'الذكاء الاصطناعي وتعلم الآلة',
-      shortDescription: 'أدوات ذكاء اصطناعي وحلول ذكية.',
+      slug: 'business-systems',
+      iconName: 'Workflow',
+      title: 'المتاجر الإلكترونية وأنظمة التسيير',
+      shortDescription: 'متاجر احترافية، برامج إدارة المخزون ولوحات تحكم.',
     },
     {
       slug: 'ui-ux-design',

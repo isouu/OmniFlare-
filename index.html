@@ -1,25 +1,56 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090C12" />
     <meta
       name="description"
-      content="OmniFlare — Software development, web engineering, AI solutions, and custom digital systems."
+      content="OmniFlare — Web design in Algeria, custom software development, and digital systems. Création de site web en Algérie & تصميم مواقع الانترنت في الجزائر."
     />
-    <meta property="og:title" content="OmniFlare" />
+    <!-- Open Graph / WhatsApp & Facebook Social Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OmniFlare" />
+    <meta property="og:title" content="OmniFlare | Web Design in Algeria & Custom Software" />
     <meta
       property="og:description"
-      content="OmniFlare — Software development, web engineering, AI solutions, and custom digital systems."
+      content="Custom websites, business software engineering, and digital systems in Algeria. Création de site web en Algérie & تصميم مواقع الانترنت في الجزائر."
     />
+    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="OmniFlare — Software & Web Engineering in Algeria"
+    />
+    <!-- Twitter / X Social Preview -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OmniFlare | Web Design in Algeria & Custom Software" />
+    <meta
+      name="twitter:description"
+      content="Custom websites, business software engineering, and digital systems in Algeria. Création de site web en Algérie & تصميم مواقع الانترنت في الجزائر."
+    />
+    <meta name="twitter:image" content="/og-image.jpg" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Sora:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
-    <title>OmniFlare</title>
+    <title>OmniFlare | Web Design in Algeria & Custom Software</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ProfessionalService",
+        "name": "OmniFlare",
+        "description": "Software development, web engineering, and custom digital business systems.",
+        "areaServed": "DZ",
+        "email": "omniflareit@gmail.com",
+        "image": "/og-image.jpg"
+      }
+    </script>
     <script>
       (function () {
         try {
@@ -27,6 +58,14 @@
           if (savedLang === 'ar' || savedLang === 'fr' || savedLang === 'en') {
             document.documentElement.lang = savedLang;
             document.documentElement.dir = savedLang === 'ar' ? 'rtl' : 'ltr';
+          }
+          var savedTheme = localStorage.getItem('omniflare-theme');
+          if (savedTheme === 'light') {
+            document.documentElement.classList.remove('dark');
+            var metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute('content', '#F8FAFC');
+          } else {
+            document.documentElement.classList.add('dark');
           }
         } catch (e) {}
       })();

@@ -10,11 +10,18 @@
       content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://arkvtdsgseymnhiolgka.supabase.co https:; connect-src 'self' https://arkvtdsgseymnhiolgka.supabase.co wss://arkvtdsgseymnhiolgka.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';"
     />
     <title>OmniFlare Admin — Sign In</title>
+    <script>
+      try {
+        if ((localStorage.getItem('omniflare-theme') || 'dark') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Sora:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./admin.css" />
@@ -29,51 +36,72 @@
             <span class="brand-name">Omni<span>Flare</span></span>
           </a>
 
-          <select
-            id="login-lang-select"
-            class="select"
-            data-lang-select
-            aria-label="Language selector"
-            style="width: auto; min-height: 36px; padding: 4px 10px; font-size: 13px"
-          >
-            <option value="en">EN — English</option>
-            <option value="fr">FR — Français</option>
-            <option value="ar">AR — العربية</option>
-          </select>
+          <div class="login-controls">
+            <button
+              id="theme-toggle-btn"
+              type="button"
+              class="theme-toggle-btn"
+              aria-label="Toggle theme"
+              title="Toggle theme"
+            ></button>
+
+            <select
+              id="login-lang-select"
+              class="select"
+              data-lang-select
+              aria-label="Language selector"
+              style="width: auto; min-height: 36px; padding: 4px 10px; font-size: 13px"
+            >
+              <option value="en">EN</option>
+              <option value="fr">FR</option>
+              <option value="ar">AR</option>
+            </select>
+          </div>
         </div>
 
         <h1 id="login-heading" class="font-orbitron" style="font-size: 22px; margin-bottom: 6px" data-i18n="loginTitle">
           Admin Sign In
         </h1>
-        <p style="margin: 0 0 22px; font-size: 13px; color: #94a3b8" data-i18n="loginSubtitle">
-          Sign in with your OmniFlare administrator account.
+        <p style="margin: 0 0 22px; font-size: 13px; color: var(--muted)" data-i18n="loginSubtitle">
+          Enter your OmniFlare administrator password to continue.
         </p>
 
         <div id="login-error" class="alert-error hidden" role="alert"></div>
 
         <form id="login-form" novalidate style="display: flex; flex-direction: column; gap: 16px">
           <div class="field-group">
-            <label for="login-email" class="field-label" data-i18n="email">Email</label>
-            <input
-              id="login-email"
-              type="email"
-              class="input"
-              autocomplete="email"
-              required
-              placeholder="Enter your email"
-            />
-          </div>
-
-          <div class="field-group">
             <label for="login-password" class="field-label" data-i18n="password">Password</label>
-            <input
-              id="login-password"
-              type="password"
-              class="input"
-              autocomplete="current-password"
-              required
-              placeholder="••••••••••••"
-            />
+            <div style="position: relative; display: flex; align-items: center;">
+              <input
+                id="login-password"
+                type="password"
+                class="input"
+                autocomplete="current-password"
+                required
+                placeholder="••••••••••••"
+                style="padding-inline-end: 42px;"
+              />
+              <button
+                type="button"
+                id="toggle-password-btn"
+                aria-label="Toggle password visibility"
+                title="Toggle password visibility"
+                style="position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; padding: 0; transition: color 150ms ease;"
+              >
+                <!-- Eye icon when hidden -->
+                <svg id="eye-icon-show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <!-- Eye off icon when visible -->
+                <svg id="eye-icon-hide" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                  <line x1="2" x2="22" y1="2" y2="22" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <button id="login-submit" type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px" data-i18n="signIn">

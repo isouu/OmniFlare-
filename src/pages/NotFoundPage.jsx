@@ -7,11 +7,11 @@ export function NotFoundPage() {
   return (
     <section className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
       <div className="glass-card py-14 px-6 sm:px-12">
-        <p className="text-sm font-semibold text-[#39FF14]">{t.notFound.code}</p>
-        <h1 className="mt-3 text-[32px] font-bold sm:text-[42px] text-[#F8FAFC]">
+        <p className="text-sm font-semibold text-blue-700 dark:text-[#38BDF8]">{t.notFound.code}</p>
+        <h1 className="mt-3 text-[32px] font-bold sm:text-[42px] text-slate-900 dark:text-[#F8FAFC]">
           {t.notFound.title}
         </h1>
-        <p className="mt-3 mx-auto max-w-md text-base text-[#94A3B8]">
+        <p className="mt-3 mx-auto max-w-md text-base text-slate-600 dark:text-[#94A3B8]">
           {t.notFound.description}
         </p>
         <div className="mt-8">

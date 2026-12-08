@@ -33,8 +33,8 @@ export function LogoWordmark({ size = 34, textClass = 'text-lg' }) {
     >
       <BrandMark size={size} />
       <span className={`font-logo inline-block -skew-x-6 font-bold tracking-[0.04em] ${textClass}`}>
-        <span className="text-[#FFFFFF]">Omni</span>
-        <span className="text-[#39FF14]">Flare</span>
+        <span className="text-slate-900 dark:text-[#FFFFFF]">Omni</span>
+        <span className="text-blue-600 dark:text-[#38BDF8]">Flare</span>
       </span>
     </span>
   );

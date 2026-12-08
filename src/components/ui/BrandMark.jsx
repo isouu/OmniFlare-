@@ -7,26 +7,26 @@ export function BrandMark({ size = 34 }) {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className="logo-symbol-svg shrink-0"
+      className="logo-symbol-svg shrink-0 text-slate-900 dark:text-white"
     >
-      {/* Primary Neon Green Orbital Arc */}
+      {/* Primary Blue Orbital Arc */}
       <path
         d="M6.1 28A16 16 0 0 1 31.3 8.7"
-        stroke="#39FF14"
+        className="stroke-[#2563EB] dark:stroke-[#38BDF8]"
         strokeWidth="2.4"
         strokeLinecap="square"
       />
-      {/* Pure White Aerodynamic Accent Arc */}
+      {/* Aerodynamic Accent Arc */}
       <path
         d="M33.1 10.8A16 16 0 0 1 35.8 22.8"
-        stroke="#FFFFFF"
+        stroke="currentColor"
         strokeWidth="2.4"
         strokeLinecap="square"
       />
-      {/* Stealth White Lower Orbital Arc */}
+      {/* Lower Orbital Arc */}
       <path
         d="M34.5 26.8A16 16 0 0 1 8.7 31.3"
-        stroke="#FFFFFF"
+        stroke="currentColor"
         strokeOpacity="0.45"
         strokeWidth="1.6"
         strokeLinecap="square"
@@ -34,18 +34,18 @@ export function BrandMark({ size = 34 }) {
       {/* Centered Aerodynamic Lightning Bolt */}
       <path
         d="M24.2 6.5L11.5 21.8H19.4L15.8 33.5L28.5 18.2H20.6L24.2 6.5Z"
-        fill="#39FF14"
+        className="fill-[#2563EB] dark:fill-[#38BDF8]"
       />
-      {/* Pure White Speed Facet */}
+      {/* Speed Facet */}
       <path
         d="M24.2 6.5L11.5 21.8H14.6L22.5 12.1L24.2 6.5Z"
-        fill="#FFFFFF"
+        fill="currentColor"
         fillOpacity="0.92"
       />
-      {/* Stealth White Energy Tip */}
+      {/* Energy Tip */}
       <path
         d="M15.8 33.5L21.3 26.9H17.9L15.8 33.5Z"
-        fill="#FFFFFF"
+        fill="currentColor"
       />
     </svg>
   );

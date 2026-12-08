@@ -10,11 +10,18 @@
       content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://arkvtdsgseymnhiolgka.supabase.co https:; connect-src 'self' https://arkvtdsgseymnhiolgka.supabase.co wss://arkvtdsgseymnhiolgka.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';"
     />
     <title>OmniFlare Admin — Dashboard</title>
+    <script>
+      try {
+        if ((localStorage.getItem('omniflare-theme') || 'dark') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Sora:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./admin.css" />
@@ -23,8 +30,8 @@
   <body>
     <!-- Guard screen while verifying Supabase session + admins role -->
     <div id="auth-guard-loader" class="login-shell">
-      <div class="glass-card" style="padding: 24px 32px; text-align: center; border-color: rgba(57, 255, 20, 0.35)">
-        <p class="font-orbitron" style="margin: 0; font-size: 14px; color: #39ff14">Verifying Admin Session...</p>
+      <div class="glass-card" style="padding: 24px 32px; text-align: center; border-color: var(--border-accent)">
+        <p class="font-orbitron" style="margin: 0; font-size: 14px; color: var(--accent)">Verifying Admin Session...</p>
       </div>
     </div>
 
@@ -57,6 +64,18 @@
                 <rect x="3" y="14" width="7" height="7" rx="1"></rect>
               </svg>
               <span data-i18n="navProjects">Projects</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="orders">
+            <span class="nav-item-label">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16.5 9.4 7.55 4.24"></path>
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.29 7 12 12 20.71 7"></polyline>
+                <line x1="12" x2="12" y1="22" y2="12"></line>
+              </svg>
+              <span data-i18n="navOrders">Orders</span>
             </span>
           </button>
 
@@ -115,6 +134,14 @@
               <span id="topbar-msg-count" class="topbar-msg-count hidden">0</span>
             </button>
 
+            <button
+              id="theme-toggle-btn"
+              type="button"
+              class="theme-toggle-btn"
+              aria-label="Toggle theme"
+              title="Toggle theme"
+            ></button>
+
             <select
               id="admin-lang-select"
               class="select"
@@ -122,9 +149,9 @@
               aria-label="Language selector"
               style="width: auto; min-height: 36px; padding: 4px 10px; font-size: 13px"
             >
-              <option value="en">EN — English</option>
-              <option value="fr">FR — Français</option>
-              <option value="ar">AR — العربية</option>
+              <option value="en">EN</option>
+              <option value="fr">FR</option>
+              <option value="ar">AR</option>
             </select>
           </div>
         </header>
@@ -138,7 +165,7 @@
             </div>
             <div class="glass-card stat-card">
               <div class="stat-label" data-i18n="statusPublished">Published</div>
-              <div id="stat-projects-published" class="stat-value neon">0</div>
+              <div id="stat-projects-published" class="stat-value accent">0</div>
             </div>
             <div class="glass-card stat-card">
               <div class="stat-label" data-i18n="statusDraft">Draft</div>
@@ -146,13 +173,13 @@
             </div>
             <button id="stat-messages-card" type="button" class="glass-card stat-card stat-card-link">
               <div class="stat-label">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color: var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="2" y="4" width="20" height="16" rx="2"></rect>
                   <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
                 </svg>
                 <span data-i18n="statNewMessages">New Messages</span>
               </div>
-              <div id="stat-messages-new" class="stat-value orange">0</div>
+              <div id="stat-messages-new" class="stat-value amber">0</div>
             </button>
           </section>
 
@@ -183,23 +210,67 @@
                 <select id="projects-filter-category" class="select" aria-label="Filter by category">
                   <option value="all" data-i18n="allCategories">All Categories</option>
                   <option value="web" data-i18n="catWeb">Web</option>
-                  <option value="ai" data-i18n="catAi">AI</option>
+                  <option value="systems" data-i18n="catSystems">Systems / ERP</option>
                   <option value="mobile" data-i18n="catMobile">Mobile</option>
                   <option value="desktop" data-i18n="catDesktop">Desktop App</option>
                   <option value="design" data-i18n="catDesign">Design</option>
                 </select>
               </div>
 
-              <button id="add-project-btn" type="button" class="btn btn-primary" data-i18n="addProject">
-                Add Project
-              </button>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+                <button id="export-projects-csv" type="button" class="btn btn-secondary" data-i18n="exportCsv">
+                  Export CSV
+                </button>
+                <button id="add-project-btn" type="button" class="btn btn-primary" data-i18n="addProject">
+                  Add Project
+                </button>
+              </div>
             </div>
 
-            <p style="margin: 0 0 12px; font-size: 12px; color: #94a3b8" data-i18n="dragHint">
+            <p style="margin: 0 0 12px; font-size: 12px; color: var(--muted)" data-i18n="dragHint">
               Drag rows to reorder (updates sort_order)
             </p>
 
             <div id="projects-list" class="items-list"></div>
+          </section>
+
+          <!-- ORDERS SECTION -->
+          <section id="section-orders" class="hidden" aria-label="Orders">
+            <div class="toolbar">
+              <div class="toolbar-filters" style="grid-template-columns: 2fr 1fr">
+                <div class="search-field-wrap">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                  </svg>
+                  <input
+                    id="orders-search"
+                    type="search"
+                    class="input"
+                    data-i18n-placeholder="searchOrders"
+                    placeholder="Search by order code, client, or project..."
+                    aria-label="Search orders"
+                  />
+                </div>
+                <select id="orders-filter-stage" class="select" aria-label="Filter orders by stage">
+                  <option value="all" data-i18n="allStages">All Stages</option>
+                  <option value="design" data-i18n="stageDesign">Design</option>
+                  <option value="development" data-i18n="stageDevelopment">Development</option>
+                  <option value="delivery" data-i18n="stageDelivery">Delivery</option>
+                </select>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+                <button id="export-orders-csv" type="button" class="btn btn-secondary" data-i18n="exportCsv">
+                  Export CSV
+                </button>
+                <button id="add-order-btn" type="button" class="btn btn-primary" data-i18n="addOrder">
+                  New Order
+                </button>
+              </div>
+            </div>
+
+            <div id="orders-list" class="items-list"></div>
           </section>
 
           <!-- MESSAGES SECTION -->
@@ -209,6 +280,9 @@
                 <option value="all" data-i18n="allStatuses">All Statuses</option>
                 <option value="new" data-i18n="msgNew">New</option>
                 <option value="replied" data-i18n="msgReplied">Replied</option>
+                <option value="negotiation" data-i18n="msgNegotiation">Negotiation</option>
+                <option value="won" data-i18n="msgWon">Won</option>
+                <option value="lost" data-i18n="msgLost">Lost</option>
                 <option value="archived" data-i18n="msgArchived">Archived</option>
               </select>
 
@@ -221,6 +295,9 @@
                   <option value="fr">FR — Français</option>
                   <option value="ar">AR — العربية</option>
                 </select>
+                <button id="export-messages-csv" type="button" class="btn btn-secondary" data-i18n="exportCsv">
+                  Export CSV
+                </button>
               </div>
             </div>
 
@@ -276,10 +353,10 @@
           <div class="field-group">
             <span class="field-label">Cover Image</span>
             <div id="cover-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload cover image">
-              <p style="margin: 0; font-size: 13px; color: #cbd5e1" data-i18n="coverDrop">
+              <p style="margin: 0; font-size: 13px; color: var(--text-soft)" data-i18n="coverDrop">
                 Drag &amp; drop cover image or click to upload (compressed to WebP)
               </p>
-              <p id="cover-upload-status" style="margin: 6px 0 0; font-size: 12px; color: #39ff14"></p>
+              <p id="cover-upload-status" style="margin: 6px 0 0; font-size: 12px; color: var(--accent)"></p>
             </div>
             <input id="project-cover-file" type="file" accept="image/*" class="sr-only" />
             <div id="project-cover-preview-wrap" class="hidden" style="position: relative">
@@ -299,28 +376,13 @@
           <div class="field-group">
             <span class="field-label">Gallery Images</span>
             <div id="gallery-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload gallery images">
-              <p style="margin: 0; font-size: 13px; color: #cbd5e1" data-i18n="galleryDrop">
+              <p style="margin: 0; font-size: 13px; color: var(--text-soft)" data-i18n="galleryDrop">
                 Drag &amp; drop gallery images or click to upload multiple WebP files
               </p>
-              <p id="gallery-upload-status" style="margin: 6px 0 0; font-size: 12px; color: #39ff14"></p>
+              <p id="gallery-upload-status" style="margin: 6px 0 0; font-size: 12px; color: var(--accent)"></p>
             </div>
             <input id="project-gallery-file" type="file" accept="image/*" multiple class="sr-only" />
             <div id="project-gallery-grid" class="gallery-grid"></div>
-          </div>
-
-          <!-- Tags Chip Input -->
-          <div class="field-group">
-            <label for="project-tag-input" class="field-label">Tags</label>
-            <div id="project-tags-box" class="chip-box">
-              <div id="project-tags-chips" style="display: contents"></div>
-              <input
-                id="project-tag-input"
-                type="text"
-                class="chip-input"
-                data-i18n-placeholder="tagsHint"
-                placeholder="Type a tag and press Enter"
-              />
-            </div>
           </div>
 
           <div class="form-grid-2">
@@ -328,13 +390,25 @@
               <label for="project-category" class="field-label">Category</label>
               <select id="project-category" class="select">
                 <option value="web" data-i18n="catWeb">Web</option>
-                <option value="ai" data-i18n="catAi">AI</option>
+                <option value="systems" data-i18n="catSystems">Systems / ERP</option>
                 <option value="mobile" data-i18n="catMobile">Mobile</option>
                 <option value="desktop" data-i18n="catDesktop">Desktop App</option>
                 <option value="design" data-i18n="catDesign">Design</option>
               </select>
             </div>
 
+            <div class="field-group">
+              <label for="project-offer-tier" class="field-label" data-i18n="offerTier">Offer Tier</label>
+              <select id="project-offer-tier" class="select">
+                <option value="starter" data-i18n="tierStarter">Starter</option>
+                <option value="pro" data-i18n="tierPro">Pro</option>
+                <option value="premium" data-i18n="tierPremium">Premium</option>
+                <option value="custom" data-i18n="tierCustom">Custom</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
             <div class="field-group">
               <label for="project-status" class="field-label">Status</label>
               <select id="project-status" class="select">
@@ -343,18 +417,16 @@
                 <option value="hidden" data-i18n="statusHidden">Hidden</option>
               </select>
             </div>
-          </div>
 
-          <div class="form-grid-2">
             <div class="field-group">
               <label for="project-live-url" class="field-label">Live URL</label>
               <input id="project-live-url" type="url" class="input" placeholder="https://example.com" />
             </div>
+          </div>
 
-            <div class="field-group">
-              <label for="project-repo-url" class="field-label">Repository URL</label>
-              <input id="project-repo-url" type="url" class="input" placeholder="https://github.com/..." />
-            </div>
+          <div class="field-group">
+            <label for="project-repo-url" class="field-label">Repository URL</label>
+            <input id="project-repo-url" type="url" class="input" placeholder="https://github.com/..." />
           </div>
 
           <label class="switch-row">
@@ -367,6 +439,110 @@
               Cancel
             </button>
             <button id="project-save-btn" type="submit" class="btn btn-primary" data-i18n="save">
+              Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ORDER ADD/EDIT MODAL -->
+    <div
+      id="order-modal"
+      class="modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+      aria-labelledby="order-modal-title"
+    >
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 id="order-modal-title" style="font-size: 18px" data-i18n="addOrder">New Order</h2>
+          <button id="order-modal-close" type="button" class="btn btn-secondary btn-icon" aria-label="Close modal">
+            &times;
+          </button>
+        </div>
+
+        <form id="order-form" style="display: flex; flex-direction: column; gap: 16px">
+          <input id="order-id" type="hidden" />
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="order-code-input" class="field-label" data-i18n="orderCode">Order Code</label>
+              <input
+                id="order-code-input"
+                type="text"
+                dir="ltr"
+                class="input"
+                data-i18n-placeholder="orderCodeHint"
+                placeholder="Leave blank to auto-generate (e.g. OF-2026-101)"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="order-client-input" class="field-label">
+                <span data-i18n="clientName">Client Name</span> *
+              </label>
+              <input id="order-client-input" type="text" class="input" required />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="order-project-input" class="field-label">
+              <span data-i18n="projectTitle">Project Title</span> *
+            </label>
+            <input id="order-project-input" type="text" class="input" required />
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="order-offer-tier" class="field-label" data-i18n="offerTier">Offer Tier</label>
+              <select id="order-offer-tier" class="select">
+                <option value="starter" data-i18n="tierStarter">Starter</option>
+                <option value="pro" data-i18n="tierPro">Pro</option>
+                <option value="premium" data-i18n="tierPremium">Premium</option>
+                <option value="custom" data-i18n="tierCustom">Custom</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="order-stage-input" class="field-label" data-i18n="orderStage">Current Stage</label>
+              <select id="order-stage-input" class="select">
+                <option value="design" data-i18n="stageDesign">Design</option>
+                <option value="development" data-i18n="stageDevelopment">Development</option>
+                <option value="delivery" data-i18n="stageDelivery">Delivery</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="order-eta-input" class="field-label" data-i18n="estDelivery">Estimated Delivery</label>
+            <input
+              id="order-eta-input"
+              type="text"
+              class="input"
+              data-i18n-placeholder="estDeliveryPlaceholder"
+              placeholder="e.g. 2026-06-15 or 2 weeks"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="order-note-input" class="field-label" data-i18n="clientNote">
+              Public Progress Note (visible to client)
+            </label>
+            <textarea
+              id="order-note-input"
+              class="textarea"
+              data-i18n-placeholder="clientNotePlaceholder"
+              placeholder="Short update shown on the tracking page..."
+            ></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button id="order-modal-cancel" type="button" class="btn btn-secondary" data-i18n="cancel">
+              Cancel
+            </button>
+            <button id="order-save-btn" type="submit" class="btn btn-primary" data-i18n="save">
               Save Changes
             </button>
           </div>
@@ -390,7 +566,7 @@
             &times;
           </button>
         </div>
-        <p id="confirm-message" style="margin: 0; font-size: 14px; color: #cbd5e1" data-i18n="confirmDeleteBody">
+        <p id="confirm-message" style="margin: 0; font-size: 14px; color: var(--text-soft)" data-i18n="confirmDeleteBody">
           This action cannot be undone. Are you sure you want to delete this item?
         </p>
         <div class="modal-footer">
@@ -406,11 +582,13 @@
 
     <script type="module">
       import { logout, requireAdmin } from './js/auth.js';
+      import { initOrdersSection, loadOrders, renderOrders } from './js/orders.js';
       import { initProjectsSection, loadProjects, renderProjects } from './js/projects.js';
       import {
         getDict,
         initLanguageSwitcher,
         initMessagesSection,
+        initThemeSwitcher,
         loadMessages,
       } from './js/ui.js';
 
@@ -426,7 +604,7 @@
 
       function setSection(name) {
         activeSection = name;
-        const sections = ['projects', 'messages'];
+        const sections = ['projects', 'orders', 'messages'];
         sections.forEach((s) => {
           document.getElementById(`section-${s}`)?.classList.toggle('hidden', s !== name);
         });
@@ -440,6 +618,7 @@
         if (heading) {
           const map = {
             projects: dict.navProjects,
+            orders: dict.navOrders,
             messages: dict.navMessages,
           };
           heading.textContent = map[name] || dict.navProjects;
@@ -459,6 +638,7 @@
       }
 
       async function bootstrap() {
+        initThemeSwitcher();
         const auth = await requireAdmin();
         if (!auth) return;
 
@@ -473,6 +653,7 @@
           setSection(activeSection);
           updateRoleBadge();
           renderProjects();
+          renderOrders();
           loadMessages();
         });
         updateRoleBadge();
@@ -489,10 +670,11 @@
         document.getElementById('logout-btn')?.addEventListener('click', logout);
 
         initProjectsSection();
+        initOrdersSection();
         initMessagesSection();
 
         setSection('projects');
-        await Promise.all([loadProjects(), loadMessages()]);
+        await Promise.all([loadProjects(), loadOrders(), loadMessages()]);
       }
 
       bootstrap();

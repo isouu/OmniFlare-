@@ -1,5 +1,5 @@
 import { supabase } from './config.js';
-import { getDict, initLanguageSwitcher, showToast } from './ui.js';
+import { getDict, initLanguageSwitcher, initThemeSwitcher, showToast } from './ui.js';
 
 const ALLOWED_ROLES = new Set(['admin', 'editor']);
 const MAX_ATTEMPTS = 5;
@@ -73,6 +73,7 @@ export async function logout() {
 
 export async function initLoginPage() {
   initLanguageSwitcher();
+  initThemeSwitcher();
 
   const form = document.getElementById('login-form');
   const errorBox = document.getElementById('login-error');
@@ -101,6 +102,24 @@ export async function initLoginPage() {
   let failedAttempts = 0;
   let lockedUntil = 0;
 
+  const toggleBtn = document.getElementById('toggle-password-btn');
+  const passwordInput = document.getElementById('login-password');
+  const eyeShow = document.getElementById('eye-icon-show');
+  const eyeHide = document.getElementById('eye-icon-hide');
+
+  if (toggleBtn && passwordInput) {
+    toggleBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.getAttribute('type') === 'password';
+      passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+      if (eyeShow && eyeHide) {
+        eyeShow.classList.toggle('hidden', isPassword);
+        eyeHide.classList.toggle('hidden', !isPassword);
+      }
+      toggleBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+      toggleBtn.setAttribute('title', isPassword ? 'Hide password' : 'Show password');
+    });
+  }
+
   const showError = (msg) => {
     if (!errorBox) return;
     errorBox.textContent = msg;
@@ -118,10 +137,9 @@ export async function initLoginPage() {
       return;
     }
 
-    const email = document.getElementById('login-email').value.trim();
-    const password = document.getElementById('login-password').value;
+    const password = document.getElementById('login-password')?.value || '';
 
-    if (!email || !password) {
+    if (!password) {
       showError(dict.authRequired);
       return;
     }
@@ -130,12 +148,18 @@ export async function initLoginPage() {
     submitBtn.textContent = dict.signingIn;
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
       });
 
-      if (error || !data?.user) {
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !payload?.session?.access_token || !payload?.session?.refresh_token) {
+        if (res.status === 403) {
+          showError(dict.authNotAdmin);
+          return;
+        }
         failedAttempts += 1;
         if (failedAttempts >= MAX_ATTEMPTS) {
           lockedUntil = Date.now() + LOCKOUT_MS;
@@ -147,7 +171,17 @@ export async function initLoginPage() {
         return;
       }
 
-      const record = await fetchAdminRecord(data.user.id);
+      const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+        access_token: payload.session.access_token,
+        refresh_token: payload.session.refresh_token,
+      });
+
+      if (sessionError || !sessionData?.user) {
+        showError(dict.authInvalid);
+        return;
+      }
+
+      const record = await fetchAdminRecord(sessionData.user.id);
       if (!record) {
         await supabase.auth.signOut();
         showError(dict.authNotAdmin);

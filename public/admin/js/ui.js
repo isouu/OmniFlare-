@@ -2,6 +2,7 @@ import { canDelete } from './auth.js';
 import { ADMIN_I18N, STORAGE_BUCKET, escapeHtml, supabase } from './config.js';
 
 const LANG_KEY = 'omniflare-admin-lang';
+const THEME_KEY = 'omniflare-theme';
 const EMAIL_LANG_KEY = 'omniflare-admin-email-lang';
 const ALLOWED_IMAGE_MIMES = new Set([
   'image/png',
@@ -11,6 +12,46 @@ const ALLOWED_IMAGE_MIMES = new Set([
   'image/avif',
 ]);
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
+const SUN_SVG =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>';
+const MOON_SVG =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>';
+
+export function getTheme() {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    return saved === 'light' || saved === 'dark' ? saved : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+export function applyTheme(theme) {
+  const safe = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.classList.toggle('dark', safe === 'dark');
+  try {
+    window.localStorage.setItem(THEME_KEY, safe);
+  } catch {}
+  const btn = document.getElementById('theme-toggle-btn');
+  if (btn) {
+    const dict = getDict();
+    const label = safe === 'dark' ? dict.themeToLight : dict.themeToDark;
+    btn.innerHTML = safe === 'dark' ? SUN_SVG : MOON_SVG;
+    btn.setAttribute('aria-label', label || 'Toggle theme');
+    btn.setAttribute('title', label || 'Toggle theme');
+  }
+  return safe;
+}
+
+export function initThemeSwitcher() {
+  applyTheme(getTheme());
+  const btn = document.getElementById('theme-toggle-btn');
+  btn?.addEventListener('click', () => {
+    const next = getTheme() === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+  });
+}
 
 export function getLang() {
   try {
@@ -67,6 +108,7 @@ export function applyLanguage(lang) {
   document.querySelectorAll('[data-lang-select]').forEach((sel) => {
     sel.value = safe;
   });
+  applyTheme(getTheme());
 }
 
 export function initLanguageSwitcher(onChange) {
@@ -278,10 +320,56 @@ export async function uploadWebPImage(file, folder = 'covers') {
   return data.publicUrl;
 }
 
+// Safe CSV Export (UTF-8 BOM + RFC4180 quoting + formula injection neutralization)
+function sanitizeCsvCell(value) {
+  if (value === null || value === undefined) return '';
+  let str = String(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function exportCsvRows(filename, headers, rows) {
+  const dict = getDict();
+  if (!Array.isArray(rows) || rows.length === 0) {
+    showToast(dict.csvEmpty || 'No records to export.', 'info');
+    return;
+  }
+
+  const lines = [
+    headers.map((h) => sanitizeCsvCell(h)).join(','),
+    ...rows.map((row) => row.map((cell) => sanitizeCsvCell(cell)).join(',')),
+  ];
+  const csvContent = `\uFEFF${lines.join('\r\n')}`;
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  showToast(dict.csvExported || 'CSV exported successfully.', 'success');
+}
+
 // =========================================================================
-// MESSAGES SECTION (Contact messages + selectable Admin Email Language)
+// MESSAGES SECTION (Mini-CRM: Statuses, Internal Notes, CSV Export)
 // =========================================================================
 let messagesCache = [];
+
+function getFilteredMessages(statusFilter = 'all') {
+  return statusFilter === 'all'
+    ? messagesCache
+    : messagesCache.filter((m) => (m.status || 'new') === statusFilter);
+}
 
 function buildMailtoHref(msg, emailLang) {
   const emailDict = ADMIN_I18N[emailLang] || ADMIN_I18N.en;
@@ -340,10 +428,7 @@ function renderMessages(statusFilter = 'all') {
   const dict = getDict();
   const allowDelete = canDelete();
   const emailLang = document.getElementById('email-lang-select')?.value || getEmailLang();
-  const filtered =
-    statusFilter === 'all'
-      ? messagesCache
-      : messagesCache.filter((m) => (m.status || 'new') === statusFilter);
+  const filtered = getFilteredMessages(statusFilter);
 
   if (filtered.length === 0) {
     listEl.innerHTML = `<div class="glass-card empty-state">${escapeHtml(dict.emptyMessages)}</div>`;
@@ -353,6 +438,9 @@ function renderMessages(statusFilter = 'all') {
   const statusLabelMap = {
     new: dict.msgNew,
     replied: dict.msgReplied,
+    negotiation: dict.msgNegotiation,
+    won: dict.msgWon,
+    lost: dict.msgLost,
     archived: dict.msgArchived,
   };
 
@@ -365,6 +453,8 @@ function renderMessages(statusFilter = 'all') {
         ? new Date(msg.created_at).toLocaleString()
         : '';
       const mailHref = buildMailtoHref(msg, emailLang);
+      const notesVal = msg.notes || '';
+      const notesInputId = `crm-notes-${String(msg.id).replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
       return `
         <article class="glass-card record-card ${isNew ? 'record-card-new' : ''}" data-msg-id="${escapeHtml(msg.id)}">
@@ -374,11 +464,20 @@ function renderMessages(statusFilter = 'all') {
                 ${isNew ? '<span class="msg-unread-dot" aria-hidden="true"></span>' : ''}
                 <span>${escapeHtml(msg.subject || 'No Subject')}</span>
               </h3>
-              <p style="margin:4px 0 0;font-size:13px;color:#94a3b8">
-                <strong style="color:#f8fafc">${escapeHtml(msg.name)}</strong>
-                &bull; <a href="mailto:${escapeHtml(msg.email)}" style="color:#39ff14;text-decoration:none">${escapeHtml(msg.email)}</a>
+              <p style="margin:4px 0 0;font-size:13px;color:var(--muted)">
+                <strong style="color:var(--text)">${escapeHtml(msg.name)}</strong>
+                &bull; <a href="mailto:${escapeHtml(msg.email)}" style="color:var(--accent-ink);text-decoration:none">${escapeHtml(msg.email)}</a>
+                ${msg.phone ? `&bull; <a href="tel:${escapeHtml(msg.phone)}" style="color:var(--text);text-decoration:none" dir="ltr">${escapeHtml(msg.phone)}</a>` : ''}
                 ${dateStr ? `&bull; <span>${escapeHtml(dateStr)}</span>` : ''}
               </p>
+              ${
+                msg.project_type || msg.budget
+                  ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+                      ${msg.project_type ? `<span class="badge badge-new">${escapeHtml(msg.project_type)}</span>` : ''}
+                      ${msg.budget ? `<span class="badge badge-replied">${escapeHtml(msg.budget)}</span>` : ''}
+                    </div>`
+                  : ''
+              }
             </div>
             <span class="badge badge-${escapeHtml(status)}" style="gap:5px">
               ${
@@ -390,11 +489,31 @@ function renderMessages(statusFilter = 'all') {
             </span>
           </div>
           <p class="record-body" style="margin:0">${escapeHtml(msg.message)}</p>
+
+          <div class="crm-notes-box">
+            <div class="crm-notes-header">
+              <label for="${escapeHtml(notesInputId)}" class="field-label" style="font-size:12px;color:var(--muted)">
+                ${escapeHtml(dict.msgNotesLabel)}
+              </label>
+              <button type="button" class="btn btn-secondary btn-icon crm-save-note-btn" style="font-size:12px;min-height:30px;padding:0 12px">
+                ${escapeHtml(dict.saveNote)}
+              </button>
+            </div>
+            <textarea
+              id="${escapeHtml(notesInputId)}"
+              class="textarea crm-notes-input"
+              placeholder="${escapeHtml(dict.msgNotesPlaceholder)}"
+            >${escapeHtml(notesVal)}</textarea>
+          </div>
+
           <div class="row-actions" style="justify-content:space-between">
             <div class="row-actions">
-              <select class="select msg-status-select" style="width:auto;min-width:140px" aria-label="Message status">
+              <select class="select msg-status-select" style="width:auto;min-width:155px" aria-label="Message status">
                 <option value="new" ${status === 'new' ? 'selected' : ''}>${escapeHtml(dict.msgNew)}</option>
                 <option value="replied" ${status === 'replied' ? 'selected' : ''}>${escapeHtml(dict.msgReplied)}</option>
+                <option value="negotiation" ${status === 'negotiation' ? 'selected' : ''}>${escapeHtml(dict.msgNegotiation)}</option>
+                <option value="won" ${status === 'won' ? 'selected' : ''}>${escapeHtml(dict.msgWon)}</option>
+                <option value="lost" ${status === 'lost' ? 'selected' : ''}>${escapeHtml(dict.msgLost)}</option>
                 <option value="archived" ${status === 'archived' ? 'selected' : ''}>${escapeHtml(dict.msgArchived)}</option>
               </select>
               <a
@@ -419,6 +538,8 @@ function renderMessages(statusFilter = 'all') {
     const id = card.getAttribute('data-msg-id');
     const select = card.querySelector('.msg-status-select');
     const delBtn = card.querySelector('.msg-delete-btn');
+    const noteInput = card.querySelector('.crm-notes-input');
+    const saveNoteBtn = card.querySelector('.crm-save-note-btn');
 
     select.addEventListener('change', async () => {
       const nextStatus = select.value;
@@ -432,6 +553,23 @@ function renderMessages(statusFilter = 'all') {
       }
       showToast(dict.savedSuccess, 'success');
       loadMessages();
+    });
+
+    saveNoteBtn?.addEventListener('click', async () => {
+      const notes = noteInput ? noteInput.value.trim() : '';
+      saveNoteBtn.disabled = true;
+      const { error } = await supabase
+        .from('messages')
+        .update({ notes })
+        .eq('id', id);
+      saveNoteBtn.disabled = false;
+      if (error) {
+        showToast(error.message, 'error');
+        return;
+      }
+      const cached = messagesCache.find((m) => String(m.id) === String(id));
+      if (cached) cached.notes = notes;
+      showToast(dict.noteSaved || dict.savedSuccess, 'success');
     });
 
     delBtn?.addEventListener('click', async () => {
@@ -455,6 +593,7 @@ function renderMessages(statusFilter = 'all') {
 export function initMessagesSection() {
   const filterEl = document.getElementById('messages-filter');
   const emailLangEl = document.getElementById('email-lang-select');
+  const exportBtn = document.getElementById('export-messages-csv');
 
   if (emailLangEl) {
     emailLangEl.value = getEmailLang();
@@ -467,4 +606,39 @@ export function initMessagesSection() {
   if (filterEl) {
     filterEl.addEventListener('change', () => renderMessages(filterEl.value));
   }
+
+  exportBtn?.addEventListener('click', () => {
+    const statusFilter = filterEl ? filterEl.value : 'all';
+    const filtered = getFilteredMessages(statusFilter);
+    const today = new Date().toISOString().slice(0, 10);
+    exportCsvRows(
+      `omniflare-messages-${today}.csv`,
+      [
+        'ID',
+        'Created At',
+        'Status',
+        'Name',
+        'Email',
+        'Phone / WhatsApp',
+        'Project Type',
+        'Budget',
+        'Subject',
+        'Message',
+        'Internal Notes',
+      ],
+      filtered.map((m) => [
+        m.id || '',
+        m.created_at || '',
+        m.status || 'new',
+        m.name || '',
+        m.email || '',
+        m.phone || '',
+        m.project_type || '',
+        m.budget || '',
+        m.subject || '',
+        m.message || '',
+        m.notes || '',
+      ]),
+    );
+  });
 }

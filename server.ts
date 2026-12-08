@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/node';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import crypto from 'node:crypto';
@@ -8,13 +9,23 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
+const SENTRY_DSN = process.env.SENTRY_DSN?.trim() || '';
+
+if (SENTRY_DSN) {
+  Sentry.init({
+    dsn: SENTRY_DSN,
+    environment: process.env.NODE_ENV || 'development',
+    tracesSampleRate: 0.1,
+    sendDefaultPii: false,
+  });
+}
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://arkvtdsgseymnhiolgka.supabase.co';
 const SUPABASE_ANON_KEY =
   process.env.SUPABASE_ANON_KEY || 'sb_publishable_sm6IWAn76AZvJGd3g6ATxQ_0pZEm_Eq';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MAX_MESSAGES_PER_EMAIL_24H = 1;
+const MAX_MESSAGES_PER_EMAIL_24H = 3;
 const MAX_MESSAGES_PER_IP_24H = 3;
 
 // Maps key -> array of submission timestamps within the rolling 24h window
@@ -22,9 +33,9 @@ const emailHistory = new Map<string, number[]>();
 const ipHistory = new Map<string, number[]>();
 
 const RATE_LIMIT_MESSAGES: Record<string, string> = {
-  en: 'You have already sent a message. You can send a new message after 24 hours.',
-  fr: 'Vous avez déjà envoyé un message. Vous pourrez en envoyer un nouveau après 24 heures.',
-  ar: 'لقد أرسلت رسالة بالفعل. يمكنك إرسال رسالة جديدة بعد مرور 24 ساعة.',
+  en: 'You have reached the message limit. You can send a new message after 24 hours.',
+  fr: 'Vous avez atteint la limite de messages. Vous pourrez en envoyer un nouveau après 24 heures.',
+  ar: 'لقد تجاوزت الحد المسموح به للرسائل. يمكنك إرسال رسالة جديدة بعد مرور 24 ساعة.',
 };
 
 function escapeHtml(value: string): string {
@@ -80,6 +91,9 @@ function getLocalizedRateLimitMsg(lang: unknown): string {
 async function saveMessageToSupabase(payload: {
   name: string;
   email: string;
+  phone: string;
+  projectType: string;
+  budget: string;
   subject: string;
   message: string;
   ipHash: string;
@@ -92,18 +106,22 @@ async function saveMessageToSupabase(payload: {
     Prefer: 'return=minimal',
   };
 
-  const baseBody = {
+  const fullBody = {
     name: payload.name,
     email: payload.email.toLowerCase(),
+    phone: payload.phone,
+    project_type: payload.projectType,
+    budget: payload.budget || null,
     subject: payload.subject,
     message: payload.message,
+    ip_hash: payload.ipHash,
     status: 'new',
   };
 
   let res = await fetch(endpoint, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ ...baseBody, ip_hash: payload.ipHash }),
+    body: JSON.stringify(fullBody),
   });
 
   if (res.ok) return { ok: true };
@@ -117,15 +135,36 @@ async function saveMessageToSupabase(payload: {
 
   const combinedMsg = `${errPayload.code || ''} ${errPayload.message || ''} ${errPayload.details || ''}`;
 
-  // Fallback if schema.sql hasn't been re-run yet to add the ip_hash column
+  // Fallback if schema.sql hasn't been re-run yet to add phone/project_type/budget/ip_hash columns
   if (
     res.status === 400 &&
-    (combinedMsg.includes('ip_hash') || combinedMsg.includes('PGRST204') || combinedMsg.includes('42703'))
+    (combinedMsg.includes('ip_hash') ||
+      combinedMsg.includes('phone') ||
+      combinedMsg.includes('project_type') ||
+      combinedMsg.includes('budget') ||
+      combinedMsg.includes('PGRST204') ||
+      combinedMsg.includes('42703'))
   ) {
+    const metaLines = [
+      `Phone / WhatsApp: ${payload.phone}`,
+      `Project Type: ${payload.projectType}`,
+      payload.budget ? `Budget: ${payload.budget}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const fallbackBody = {
+      name: payload.name,
+      email: payload.email.toLowerCase(),
+      subject: payload.subject,
+      message: `${metaLines}\n\n${payload.message}`,
+      status: 'new',
+    };
+
     res = await fetch(endpoint, {
       method: 'POST',
       headers,
-      body: JSON.stringify(baseBody),
+      body: JSON.stringify(fallbackBody),
     });
     if (res.ok) return { ok: true };
     try {
@@ -167,6 +206,10 @@ async function startServer() {
     const rawLang = typeof body.lang === 'string' ? body.lang : 'en';
     const rawName = typeof body.name === 'string' ? stripHeaderBreaks(body.name) : '';
     const rawEmail = typeof body.email === 'string' ? stripHeaderBreaks(body.email).toLowerCase() : '';
+    const rawPhone = typeof body.phone === 'string' ? stripHeaderBreaks(body.phone) : '';
+    const rawProjectType =
+      typeof body.projectType === 'string' ? stripHeaderBreaks(body.projectType) : '';
+    const rawBudget = typeof body.budget === 'string' ? stripHeaderBreaks(body.budget) : '';
     const rawSubject = typeof body.subject === 'string' ? stripHeaderBreaks(body.subject) : '';
     const rawMessage = typeof body.message === 'string' ? body.message.trim() : '';
 
@@ -178,8 +221,27 @@ async function startServer() {
       res.status(400).json({ ok: false, error: 'Please provide a valid email address.' });
       return;
     }
-    if (rawSubject.length < 1 || rawSubject.length > 200) {
-      res.status(400).json({ ok: false, error: 'Please provide a valid subject (1-200 chars).' });
+    const phoneDigits = rawPhone.replace(/[^\d]/g, '');
+    if (
+      rawPhone.length < 7 ||
+      rawPhone.length > 25 ||
+      phoneDigits.length < 7 ||
+      !/^[+\d\s().-]+$/.test(rawPhone)
+    ) {
+      res.status(400).json({ ok: false, error: 'Please provide a valid phone or WhatsApp number.' });
+      return;
+    }
+    if (rawProjectType.length < 1 || rawProjectType.length > 80) {
+      res.status(400).json({ ok: false, error: 'Please select a project type.' });
+      return;
+    }
+    if (rawBudget.length > 80) {
+      res.status(400).json({ ok: false, error: 'Budget must be 80 characters or fewer.' });
+      return;
+    }
+    const finalSubject = rawSubject || `${rawProjectType} — ${rawName}`;
+    if (finalSubject.length > 200) {
+      res.status(400).json({ ok: false, error: 'Subject must be 200 characters or fewer.' });
       return;
     }
     if (rawMessage.length < 10 || rawMessage.length > 5000) {
@@ -192,7 +254,7 @@ async function startServer() {
     const recentForEmail = getRecentTimestamps(emailHistory, rawEmail, now);
     const recentForIp = getRecentTimestamps(ipHistory, ipHash, now);
 
-    // 1 message per Email per 24h AND max 3 messages per IP per 24h
+    // Max 3 messages per Email per 24h AND max 3 messages per IP per 24h
     if (
       recentForEmail.length >= MAX_MESSAGES_PER_EMAIL_24H ||
       recentForIp.length >= MAX_MESSAGES_PER_IP_24H
@@ -209,7 +271,10 @@ async function startServer() {
     const dbResult = await saveMessageToSupabase({
       name: rawName,
       email: rawEmail,
-      subject: rawSubject,
+      phone: rawPhone,
+      projectType: rawProjectType,
+      budget: rawBudget,
+      subject: finalSubject,
       message: rawMessage,
       ipHash,
     });
@@ -251,7 +316,10 @@ async function startServer() {
 
     const safeName = escapeHtml(rawName);
     const safeEmail = escapeHtml(rawEmail);
-    const safeSubject = escapeHtml(rawSubject);
+    const safePhone = escapeHtml(rawPhone);
+    const safeProjectType = escapeHtml(rawProjectType);
+    const safeBudget = rawBudget ? escapeHtml(rawBudget) : 'Not specified';
+    const safeSubject = escapeHtml(finalSubject);
     const safeMessage = escapeHtml(rawMessage).replace(/\r?\n/g, '<br />');
 
     try {
@@ -265,13 +333,25 @@ async function startServer() {
           from: fromAddress,
           to: [toAddress],
           reply_to: rawEmail,
-          subject: `[OmniFlare Contact] ${rawSubject}`,
-          text: `New contact message from ${rawName} (${rawEmail})\n\nSubject: ${rawSubject}\n\n${rawMessage}`,
+          subject: `[OmniFlare Quote] ${finalSubject}`,
+          text: [
+            `New project inquiry from ${rawName}`,
+            `Email: ${rawEmail}`,
+            `Phone / WhatsApp: ${rawPhone}`,
+            `Project Type: ${rawProjectType}`,
+            `Budget: ${rawBudget || 'Not specified'}`,
+            `Subject: ${finalSubject}`,
+            '',
+            rawMessage,
+          ].join('\n'),
           html: `
-            <div style="font-family:Arial,sans-serif;background:#090A0B;color:#F8FAFC;padding:24px;border-radius:12px;border:1px solid #1E293B;">
-              <h2 style="margin:0 0 16px;color:#39FF14;">New Contact Message — OmniFlare</h2>
+            <div style="font-family:Arial,sans-serif;background:#090C12;color:#F8FAFC;padding:24px;border-radius:12px;border:1px solid #1E293B;">
+              <h2 style="margin:0 0 16px;color:#38BDF8;">New Project Inquiry — OmniFlare</h2>
               <p style="margin:6px 0;"><strong>Name:</strong> ${safeName}</p>
               <p style="margin:6px 0;"><strong>Email:</strong> ${safeEmail}</p>
+              <p style="margin:6px 0;"><strong>Phone / WhatsApp:</strong> ${safePhone}</p>
+              <p style="margin:6px 0;"><strong>Project Type:</strong> ${safeProjectType}</p>
+              <p style="margin:6px 0;"><strong>Budget:</strong> ${safeBudget}</p>
               <p style="margin:6px 0;"><strong>Subject:</strong> ${safeSubject}</p>
               <hr style="border:0;border-top:1px solid #1E293B;margin:16px 0;" />
               <p style="margin:0;line-height:1.6;color:#CBD5E1;">${safeMessage}</p>
@@ -303,7 +383,10 @@ async function startServer() {
         configured: true,
         id: data.id || null,
       });
-    } catch {
+    } catch (err) {
+      if (SENTRY_DSN) {
+        Sentry.captureException(err);
+      }
       res.status(502).json({
         ok: false,
         error: 'Unable to reach email service right now.',
@@ -311,10 +394,261 @@ async function startServer() {
     }
   });
 
+  // Password-only Admin Sign-In -> authenticates configured ADMIN_EMAIL via Supabase Auth & verifies admins role
+  app.post('/api/admin/login', async (req: Request, res: Response) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const password = typeof body.password === 'string' ? body.password : '';
+
+    if (!password || password.length > 200) {
+      res.status(400).json({ ok: false, error: 'Password is required.' });
+      return;
+    }
+
+    const adminEmail = (
+      process.env.ADMIN_EMAIL ||
+      process.env.CONTACT_TO_EMAIL ||
+      'omniflareit@gmail.com'
+    )
+      .trim()
+      .toLowerCase();
+
+    try {
+      const authRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: adminEmail, password }),
+      });
+
+      const authData = (await authRes.json().catch(() => ({}))) as {
+        access_token?: string;
+        refresh_token?: string;
+        user?: { id?: string };
+      };
+
+      if (!authRes.ok || !authData.access_token || !authData.refresh_token || !authData.user?.id) {
+        res.status(401).json({ ok: false, error: 'Invalid password.' });
+        return;
+      }
+
+      const roleRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/admins?select=user_id,role&user_id=eq.${encodeURIComponent(authData.user.id)}`,
+        {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${authData.access_token}`,
+          },
+        },
+      );
+
+      const roleRows = (await roleRes.json().catch(() => [])) as Array<{ role?: string }>;
+      const role = Array.isArray(roleRows) && roleRows[0]?.role ? String(roleRows[0].role).toLowerCase() : '';
+      if (!roleRes.ok || (role !== 'admin' && role !== 'editor')) {
+        res.status(403).json({ ok: false, error: 'Access denied. Account is not an admin.' });
+        return;
+      }
+
+      res.status(200).json({
+        ok: true,
+        role,
+        session: {
+          access_token: authData.access_token,
+          refresh_token: authData.refresh_token,
+        },
+      });
+    } catch (err) {
+      if (SENTRY_DSN) {
+        Sentry.captureException(err);
+      }
+      res.status(502).json({ ok: false, error: 'Unable to verify admin credentials right now.' });
+    }
+  });
+
+  // Public Order Status Tracking -> calls SECURITY DEFINER track_order RPC
+  app.get('/api/orders/track', async (req: Request, res: Response) => {
+    const rawCode = typeof req.query.code === 'string' ? req.query.code.trim().toUpperCase() : '';
+    if (!rawCode || rawCode.length > 40 || !/^[A-Z0-9_-]+$/.test(rawCode)) {
+      res.status(400).json({ ok: false, error: 'Please enter a valid order code.' });
+      return;
+    }
+
+    try {
+      const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/track_order`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ p_order_code: rawCode }),
+      });
+
+      if (!rpcRes.ok) {
+        const errBody = await rpcRes.json().catch(() => ({}));
+        const msg = String((errBody as { message?: string }).message || '');
+        if (rpcRes.status === 404 || msg.includes('PGRST202')) {
+          res.status(503).json({
+            ok: false,
+            code: 'TRACKING_NOT_INITIALIZED',
+            error: 'Order tracking table is not initialized yet.',
+          });
+          return;
+        }
+        res.status(502).json({ ok: false, error: 'Unable to check order status right now.' });
+        return;
+      }
+
+      const rows = (await rpcRes.json().catch(() => [])) as unknown[];
+      if (!Array.isArray(rows) || rows.length === 0) {
+        res.status(404).json({ ok: false, code: 'ORDER_NOT_FOUND', error: 'Order not found.' });
+        return;
+      }
+
+      res.status(200).json({ ok: true, order: rows[0] });
+    } catch (err) {
+      if (SENTRY_DSN) {
+        Sentry.captureException(err);
+      }
+      res.status(502).json({ ok: false, error: 'Unable to check order status right now.' });
+    }
+  });
+
+  // Public Client Reviews -> fetch published reviews & allow visitors to submit a review
+  app.get('/api/reviews', async (_req: Request, res: Response) => {
+    try {
+      const reviewsRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/reviews?select=id,author,business,rating,quote,created_at&status=eq.published&order=created_at.desc&limit=24`,
+        {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          },
+        },
+      );
+
+      if (!reviewsRes.ok) {
+        // Table not created yet -> return empty array gracefully
+        res.status(200).json({ ok: true, reviews: [] });
+        return;
+      }
+
+      const rows = (await reviewsRes.json().catch(() => [])) as unknown[];
+      res.status(200).json({ ok: true, reviews: Array.isArray(rows) ? rows : [] });
+    } catch {
+      res.status(200).json({ ok: true, reviews: [] });
+    }
+  });
+
+  app.post('/api/reviews', async (req: Request, res: Response) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const rawAuthor = typeof body.author === 'string' ? stripHeaderBreaks(body.author) : '';
+    const rawBusiness = typeof body.business === 'string' ? stripHeaderBreaks(body.business) : '';
+    const rawQuote = typeof body.quote === 'string' ? body.quote.trim() : '';
+    const rawRating = Number(body.rating);
+    const rating = Number.isInteger(rawRating) && rawRating >= 1 && rawRating <= 5 ? rawRating : 5;
+    const rawLang = typeof body.lang === 'string' ? body.lang : 'en';
+
+    if (rawAuthor.length < 2 || rawAuthor.length > 80) {
+      res.status(400).json({ ok: false, error: 'Please provide a valid name (2-80 chars).' });
+      return;
+    }
+    if (rawBusiness.length < 2 || rawBusiness.length > 100) {
+      res.status(400).json({ ok: false, error: 'Please provide your business or activity name.' });
+      return;
+    }
+    if (rawQuote.length < 8 || rawQuote.length > 500) {
+      res.status(400).json({ ok: false, error: 'Review must be between 8 and 500 characters.' });
+      return;
+    }
+
+    const now = Date.now();
+    const ipHash = hashIp(getClientIp(req));
+    const recentForIp = getRecentTimestamps(ipHistory, `review:${ipHash}`, now);
+    if (recentForIp.length >= MAX_MESSAGES_PER_IP_24H) {
+      res.status(429).json({
+        ok: false,
+        code: 'RATE_LIMIT_EXCEEDED',
+        error: getLocalizedRateLimitMsg(rawLang),
+      });
+      return;
+    }
+
+    try {
+      const insertReviewRes = await fetch(`${SUPABASE_URL}/rest/v1/reviews`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation',
+        },
+        body: JSON.stringify({
+          author: rawAuthor,
+          business: rawBusiness,
+          rating,
+          quote: rawQuote,
+          status: 'published',
+        }),
+      });
+
+      let savedRecord = {
+        id: `rev-${Date.now()}`,
+        author: rawAuthor,
+        business: rawBusiness,
+        rating,
+        quote: rawQuote,
+        created_at: new Date().toISOString(),
+      };
+
+      if (insertReviewRes.ok) {
+        const rows = (await insertReviewRes.json().catch(() => [])) as Array<typeof savedRecord>;
+        if (Array.isArray(rows) && rows[0]) {
+          savedRecord = rows[0];
+        }
+      } else {
+        // Fallback into messages table if reviews table is not initialized yet
+        await fetch(`${SUPABASE_URL}/rest/v1/messages`, {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal',
+          },
+          body: JSON.stringify({
+            name: rawAuthor,
+            email: 'review@omniflare.local',
+            phone: '-',
+            project_type: 'Client Review',
+            subject: `[Client Review] ${rawBusiness} (${rating}/5)`,
+            message: rawQuote,
+            ip_hash: ipHash,
+            status: 'new',
+          }),
+        });
+      }
+
+      recordTimestamp(ipHistory, `review:${ipHash}`, now);
+      res.status(201).json({ ok: true, review: savedRecord });
+    } catch (err) {
+      if (SENTRY_DSN) {
+        Sentry.captureException(err);
+      }
+      res.status(502).json({ ok: false, error: 'Unable to save review right now.' });
+    }
+  });
+
   // Never let unmatched /api/* fall through to HTML
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ ok: false, error: 'Not found' });
   });
+
+  if (SENTRY_DSN) {
+    Sentry.setupExpressErrorHandler(app);
+  }
 
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
@@ -346,6 +680,9 @@ async function startServer() {
 }
 
 startServer().catch((err) => {
+  if (SENTRY_DSN) {
+    Sentry.captureException(err);
+  }
   console.error('Failed to start server:', err);
   process.exit(1);
 });

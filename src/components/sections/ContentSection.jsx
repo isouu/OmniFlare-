@@ -17,14 +17,14 @@ export function ContentSection({
       <div className="max-w-2xl">
         {kicker && (
           <Reveal>
-            <p className="text-sm font-medium text-[#39FF14]">{kicker}</p>
+            <p className="text-sm font-semibold text-blue-700 dark:text-[#38BDF8]">{kicker}</p>
           </Reveal>
         )}
         {title && (
           <Reveal delay={80}>
             <h2
               id={id ? `${id}-heading` : undefined}
-              className="mt-1.5 text-[28px] leading-[1.18] font-bold sm:text-[36px] text-[#F8FAFC]"
+              className="mt-1.5 text-[28px] leading-[1.18] font-bold sm:text-[36px] text-slate-900 dark:text-[#F8FAFC]"
             >
               {title}
             </h2>
@@ -32,7 +32,7 @@ export function ContentSection({
         )}
         {description && (
           <Reveal delay={140}>
-            <p className="mt-3 text-base leading-relaxed text-[#94A3B8]">
+            <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-[#94A3B8]">
               {description}
             </p>
           </Reveal>

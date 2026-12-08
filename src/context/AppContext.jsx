@@ -3,7 +3,8 @@ import { getTranslations } from '../data/translations.js';
 
 const AppContext = createContext(null);
 const LANG_KEY = 'omniflare-lang';
-const SECTION_IDS = ['hero', 'services', 'projects', 'about', 'contact'];
+const THEME_KEY = 'omniflare-theme';
+const SECTION_IDS = ['hero', 'services', 'projects', 'pricing', 'faq', 'contact'];
 
 function normalizePath(pathname) {
   if (!pathname) return '/';
@@ -26,7 +27,16 @@ export function AppProvider({ children }) {
       return 'en';
     }
   });
+  const [theme, setThemeState] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(THEME_KEY);
+      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
   const [toasts, setToasts] = useState([]);
+  const [quizPrefill, setQuizPrefill] = useState(null);
 
   const scrollRafRef = useRef(0);
   const wheelStateRef = useRef({
@@ -96,6 +106,18 @@ export function AppProvider({ children }) {
       window.localStorage.setItem(LANG_KEY, lang);
     } catch {}
   }, [lang]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#090C12' : '#F8FAFC');
+    }
+    try {
+      window.localStorage.setItem(THEME_KEY, theme);
+    } catch {}
+  }, [theme]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -260,6 +282,11 @@ export function AppProvider({ children }) {
     }
   }, []);
 
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const t = useMemo(() => getTranslations(lang), [lang]);
 
   const value = useMemo(
@@ -268,13 +295,32 @@ export function AppProvider({ children }) {
       activeSection,
       navigate,
       lang,
+      dir,
       setLang,
+      theme,
+      toggleTheme,
       t,
       toasts,
       showToast,
       dismissToast,
+      quizPrefill,
+      setQuizPrefill,
     }),
-    [path, activeSection, navigate, lang, setLang, t, toasts, showToast, dismissToast],
+    [
+      path,
+      activeSection,
+      navigate,
+      lang,
+      dir,
+      setLang,
+      theme,
+      toggleTheme,
+      t,
+      toasts,
+      showToast,
+      dismissToast,
+      quizPrefill,
+    ],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

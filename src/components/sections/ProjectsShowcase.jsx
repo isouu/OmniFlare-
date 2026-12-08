@@ -310,7 +310,7 @@ export function ProjectsShowcase() {
         {[1, 2, 3].map((n) => (
           <div
             key={n}
-            className="glass-card h-80 animate-pulse border-white/10 bg-white/[0.03]"
+            className="glass-card h-80 animate-pulse border-slate-200 bg-slate-100/70 dark:border-white/10 dark:bg-white/[0.03]"
             aria-hidden="true"
           />
         ))}
@@ -321,7 +321,7 @@ export function ProjectsShowcase() {
   if (projects.length === 0) {
     return (
       <div className="glass-card py-12 text-center">
-        <p className="text-sm text-[#94A3B8]">{p.emptyList}</p>
+        <p className="text-sm text-slate-600 dark:text-[#94A3B8]">{p.emptyList}</p>
       </div>
     );
   }
@@ -373,14 +373,14 @@ export function ProjectsShowcase() {
           ))}
         </div>
 
-        {/* Dark + Neon Green Carousel Navigation & Pagination */}
+        {/* Adaptive Carousel Navigation & Pagination */}
         {totalPositions > 1 && (
           <div className="mt-5 flex items-center justify-between gap-4">
             <button
               type="button"
               onClick={() => handleArrowClick(clampedActiveSlide - 1)}
               aria-label={p.prevSlide}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#141B19] text-[#F8FAFC] transition-all duration-200 hover:border-[#39FF14] hover:text-[#39FF14] hover:shadow-[0_0_16px_rgba(57,255,20,0.25)] cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-900 hover:border-blue-600 hover:text-blue-700 hover:shadow-[0_0_16px_rgba(37,99,235,0.2)] dark:border-white/15 dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:border-[#38BDF8] dark:hover:text-[#38BDF8] dark:hover:shadow-[0_0_16px_rgba(56,189,248,0.28)] transition-all duration-200 cursor-pointer"
             >
               <PrevIcon size={18} />
             </button>
@@ -398,8 +398,8 @@ export function ProjectsShowcase() {
                     onClick={() => handleArrowClick(idx)}
                     className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
                       isActive
-                        ? 'w-7 bg-[#39FF14] shadow-[0_0_12px_rgba(57,255,20,0.5)]'
-                        : 'w-2 bg-white/25 hover:bg-white/45'
+                        ? 'w-7 bg-blue-600 dark:bg-[#38BDF8] shadow-[0_0_12px_rgba(37,99,235,0.35)] dark:shadow-[0_0_12px_rgba(56,189,248,0.5)]'
+                        : 'w-2 bg-slate-300 hover:bg-slate-400 dark:bg-white/25 dark:hover:bg-white/45'
                     }`}
                   />
                 );
@@ -410,7 +410,7 @@ export function ProjectsShowcase() {
               type="button"
               onClick={() => handleArrowClick(clampedActiveSlide + 1)}
               aria-label={p.nextSlide}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#141B19] text-[#F8FAFC] transition-all duration-200 hover:border-[#39FF14] hover:text-[#39FF14] hover:shadow-[0_0_16px_rgba(57,255,20,0.25)] cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-900 hover:border-blue-600 hover:text-blue-700 hover:shadow-[0_0_16px_rgba(37,99,235,0.2)] dark:border-white/15 dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:border-[#38BDF8] dark:hover:text-[#38BDF8] dark:hover:shadow-[0_0_16px_rgba(56,189,248,0.28)] transition-all duration-200 cursor-pointer"
             >
               <NextIcon size={18} />
             </button>

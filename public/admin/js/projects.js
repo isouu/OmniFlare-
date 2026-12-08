@@ -3,6 +3,7 @@ import { escapeHtml, sanitizeUrl, supabase } from './config.js';
 import {
   closeModal,
   confirmDialog,
+  exportCsvRows,
   getDict,
   getLang,
   openModal,
@@ -24,7 +25,6 @@ let localeBuffer = {
   description: { en: '', fr: '', ar: '' },
 };
 let galleryBuffer = [];
-let tagsBuffer = [];
 
 function normalizeLocalized(val) {
   let parsed = val;
@@ -59,8 +59,9 @@ function getLocalizedText(jsonObj, lang = getLang()) {
 
 function getCategoryLabel(category, dict) {
   switch (category) {
+    case 'systems':
     case 'ai':
-      return dict.catAi || 'AI';
+      return dict.catSystems || 'Systems / ERP';
     case 'mobile':
       return dict.catMobile || 'Mobile';
     case 'desktop':
@@ -69,6 +70,20 @@ function getCategoryLabel(category, dict) {
       return dict.catDesign || 'Design';
     default:
       return dict.catWeb || 'Web';
+  }
+}
+
+function getOfferTierLabel(tier, dict) {
+  switch (tier) {
+    case 'starter':
+      return dict.tierStarter || 'Starter';
+    case 'premium':
+      return dict.tierPremium || 'Premium';
+    case 'custom':
+      return dict.tierCustom || 'Custom';
+    case 'pro':
+    default:
+      return dict.tierPro || 'Pro';
   }
 }
 
@@ -124,7 +139,6 @@ function getFilteredProjects() {
     if (!searchVal) return true;
     const titleNorm = normalizeLocalized(proj.title);
     const descNorm = normalizeLocalized(proj.description);
-    const tags = Array.isArray(proj.tags) ? proj.tags.join(' ') : '';
     const idxNum = String(proj.serialIndex ?? '');
     const idxPadded = idxNum.padStart(2, '0');
     const haystack = [
@@ -139,8 +153,8 @@ function getFilteredProjects() {
       descNorm.fr,
       descNorm.ar,
       proj.category || '',
+      proj.offer_tier || '',
       proj.category === 'desktop' ? 'desktop app' : '',
-      tags,
     ]
       .join(' ')
       .toLowerCase();
@@ -218,7 +232,8 @@ export function renderProjects() {
       const status = proj.status || 'draft';
       const category = proj.category || 'web';
       const categoryLabel = getCategoryLabel(category, dict);
-      const tags = Array.isArray(proj.tags) ? proj.tags : [];
+      const offerTier = proj.offer_tier || 'pro';
+      const offerLabel = getOfferTierLabel(offerTier, dict);
       const serialText = `#${String(proj.serialIndex ?? index + 1).padStart(2, '0')}`;
 
       const statusLabel =
@@ -239,6 +254,7 @@ export function renderProjects() {
               <span class="index-badge" title="Index ${escapeHtml(serialText)}">${escapeHtml(serialText)}</span>
               <span class="badge badge-${escapeHtml(status)}">${escapeHtml(statusLabel)}</span>
               <span class="badge badge-archived">${escapeHtml(categoryLabel)}</span>
+              <span class="badge badge-tier">${escapeHtml(offerLabel)}</span>
               ${proj.featured ? `<span class="badge badge-featured">${escapeHtml(dict.featured)}</span>` : ''}
             </div>
             <button
@@ -263,12 +279,8 @@ export function renderProjects() {
                     <span class="index-badge" title="Index ${escapeHtml(serialText)}">${escapeHtml(serialText)}</span>
                     <span class="badge badge-${escapeHtml(status)}">${escapeHtml(statusLabel)}</span>
                     <span class="badge badge-archived">${escapeHtml(categoryLabel)}</span>
+                    <span class="badge badge-tier">${escapeHtml(offerLabel)}</span>
                     ${proj.featured ? `<span class="badge badge-featured">${escapeHtml(dict.featured)}</span>` : ''}
-                    ${tags
-                      .slice(0, 4)
-                      .map((t) => `<span class="tag-chip">${escapeHtml(t)}</span>`)
-                      .join('')}
-                    ${tags.length > 4 ? `<span class="tag-chip">+${tags.length - 4}</span>` : ''}
                   </div>
                 </div>
               </div>
@@ -286,11 +298,6 @@ export function renderProjects() {
                   ? `
                   <div class="project-more-panel">
                     <p class="project-more-desc">${escapeHtml(desc || dict.noDescription)}</p>
-                    ${
-                      tags.length > 0
-                        ? `<div class="row-actions">${tags.map((t) => `<span class="tag-chip">${escapeHtml(t)}</span>`).join('')}</div>`
-                        : ''
-                    }
                     <div class="row-actions">
                       <button
                         type="button"
@@ -460,7 +467,7 @@ export function renderProjects() {
 }
 
 // =========================================================================
-// Project Add/Edit Modal Helpers (EN | FR | AR tabs, Cover, Gallery, Tags)
+// Project Add/Edit Modal Helpers (EN | FR | AR tabs, Cover, Gallery)
 // =========================================================================
 function syncCurrentLocaleInputs() {
   const titleInput = document.getElementById('project-title-input');
@@ -551,41 +558,6 @@ function renderGalleryPreview() {
   });
 }
 
-function renderTagChips() {
-  const container = document.getElementById('project-tags-chips');
-  if (!container) return;
-
-  container.innerHTML = tagsBuffer
-    .map(
-      (tag, idx) => `
-      <span class="tag-chip">
-        ${escapeHtml(tag)}
-        <button type="button" data-remove-tag="${idx}" aria-label="Remove tag ${escapeHtml(tag)}">&times;</button>
-      </span>
-    `,
-    )
-    .join('');
-
-  container.querySelectorAll('[data-remove-tag]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.getAttribute('data-remove-tag'));
-      tagsBuffer.splice(idx, 1);
-      renderTagChips();
-    });
-  });
-}
-
-function addTag(raw) {
-  const cleaned = String(raw || '')
-    .replace(/,/g, '')
-    .trim();
-  if (!cleaned) return;
-  if (!tagsBuffer.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
-    tagsBuffer.push(cleaned);
-    renderTagChips();
-  }
-}
-
 async function handleCoverUpload(file) {
   if (!file) return;
   const statusEl = document.getElementById('cover-upload-status');
@@ -640,9 +612,11 @@ function openProjectModal(project = null, triggerEl = null) {
   galleryBuffer = Array.isArray(project?.gallery)
     ? project.gallery.map((u) => sanitizeUrl(u)).filter(Boolean)
     : [];
-  tagsBuffer = Array.isArray(project?.tags) ? [...project.tags] : [];
 
-  document.getElementById('project-category').value = project?.category || 'web';
+  const rawCat = project?.category === 'ai' ? 'systems' : project?.category || 'web';
+  document.getElementById('project-category').value = rawCat;
+  const offerSelect = document.getElementById('project-offer-tier');
+  if (offerSelect) offerSelect.value = project?.offer_tier || 'pro';
   document.getElementById('project-status').value = project?.status || 'draft';
   document.getElementById('project-live-url').value = project?.live_url || '';
   document.getElementById('project-repo-url').value = project?.repo_url || '';
@@ -650,9 +624,7 @@ function openProjectModal(project = null, triggerEl = null) {
 
   renderCoverPreview(project?.cover_url || '');
   renderGalleryPreview();
-  renderTagChips();
 
-  // Populate inputs directly without calling syncCurrentLocaleInputs() on the reset form
   const initialLocale =
     localeBuffer.title[getLang()] || localeBuffer.description[getLang()] ? getLang() : 'en';
   applyLocaleInputs(initialLocale);
@@ -702,6 +674,7 @@ export function initProjectsSection() {
   const statusEl = document.getElementById('projects-filter-status');
   const catEl = document.getElementById('projects-filter-category');
   const addBtn = document.getElementById('add-project-btn');
+  const exportBtn = document.getElementById('export-projects-csv');
 
   const resetAndRender = () => {
     visibleLimit = PAGE_STEP;
@@ -712,6 +685,49 @@ export function initProjectsSection() {
   statusEl?.addEventListener('change', resetAndRender);
   catEl?.addEventListener('change', resetAndRender);
   addBtn?.addEventListener('click', () => openProjectModal(null, addBtn));
+  exportBtn?.addEventListener('click', () => {
+    const filtered = getFilteredProjects();
+    const today = new Date().toISOString().slice(0, 10);
+    exportCsvRows(
+      `omniflare-projects-${today}.csv`,
+      [
+        'Index',
+        'ID',
+        'Status',
+        'Category',
+        'Offer Tier',
+        'Featured',
+        'Title (EN)',
+        'Title (FR)',
+        'Title (AR)',
+        'Description (EN)',
+        'Description (FR)',
+        'Description (AR)',
+        'Live URL',
+        'Created At',
+      ],
+      filtered.map((proj, idx) => {
+        const tNorm = normalizeLocalized(proj.title);
+        const dNorm = normalizeLocalized(proj.description);
+        return [
+          `#${String(proj.serialIndex ?? idx + 1).padStart(2, '0')}`,
+          proj.id || '',
+          proj.status || 'draft',
+          proj.category === 'ai' ? 'systems' : proj.category || 'web',
+          proj.offer_tier || 'pro',
+          proj.featured ? 'Yes' : 'No',
+          tNorm.en,
+          tNorm.fr,
+          tNorm.ar,
+          dNorm.en,
+          dNorm.fr,
+          dNorm.ar,
+          proj.live_url || '',
+          proj.created_at || '',
+        ];
+      }),
+    );
+  });
 
   const modal = document.getElementById('project-modal');
   const closeBtn = document.getElementById('project-modal-close');
@@ -723,18 +739,15 @@ export function initProjectsSection() {
     if (e.target === modal) closeModal(modal);
   });
 
-  // Keep localeBuffer synchronized live as user types
   document.getElementById('project-title-input')?.addEventListener('input', syncCurrentLocaleInputs);
   document.getElementById('project-desc-input')?.addEventListener('input', syncCurrentLocaleInputs);
 
-  // Locale tabs EN | FR | AR
   document.querySelectorAll('[data-project-locale]').forEach((btn) => {
     btn.addEventListener('click', () => {
       switchProjectLocale(btn.getAttribute('data-project-locale'));
     });
   });
 
-  // Cover & Gallery Dropzones
   setupDropzone(
     document.getElementById('cover-dropzone'),
     document.getElementById('project-cover-file'),
@@ -751,30 +764,6 @@ export function initProjectsSection() {
     (files) => handleGalleryUpload(files),
   );
 
-  // Chip Tag Input
-  const tagInput = document.getElementById('project-tag-input');
-  const tagBox = document.getElementById('project-tags-box');
-  tagBox?.addEventListener('click', () => tagInput?.focus());
-
-  tagInput?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      addTag(tagInput.value);
-      tagInput.value = '';
-    } else if (e.key === 'Backspace' && !tagInput.value && tagsBuffer.length > 0) {
-      tagsBuffer.pop();
-      renderTagChips();
-    }
-  });
-
-  tagInput?.addEventListener('blur', () => {
-    if (tagInput.value.trim()) {
-      addTag(tagInput.value);
-      tagInput.value = '';
-    }
-  });
-
-  // Form Submit
   const form = document.getElementById('project-form');
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -802,11 +791,6 @@ export function initProjectsSection() {
       return;
     }
 
-    if (tagInput?.value.trim()) {
-      addTag(tagInput.value);
-      tagInput.value = '';
-    }
-
     const id = document.getElementById('project-id').value;
     const existing = id ? projectsCache.find((p) => String(p.id) === String(id)) : null;
 
@@ -823,8 +807,9 @@ export function initProjectsSection() {
       },
       cover_url: sanitizeUrl(document.getElementById('project-cover-url').value) || null,
       gallery: [...galleryBuffer],
-      tags: [...tagsBuffer],
+      tags: [],
       category: document.getElementById('project-category').value,
+      offer_tier: document.getElementById('project-offer-tier')?.value || 'pro',
       live_url: liveUrl,
       repo_url: repoUrl,
       featured: document.getElementById('project-featured').checked,
@@ -839,7 +824,18 @@ export function initProjectsSection() {
       const query = id
         ? supabase.from('projects').update(payload).eq('id', id).select()
         : supabase.from('projects').insert([payload]).select();
-      const { error } = await query;
+      let { error } = await query;
+
+      // Fallback if offer_tier column hasn't been added via schema.sql yet
+      if (error && (error.code === 'PGRST204' || /offer_tier/i.test(error.message || ''))) {
+        const legacyPayload = { ...payload };
+        delete legacyPayload.offer_tier;
+        const retry = id
+          ? await supabase.from('projects').update(legacyPayload).eq('id', id).select()
+          : await supabase.from('projects').insert([legacyPayload]).select();
+        error = retry.error;
+      }
+
       if (error) throw error;
 
       showToast(getDict().savedSuccess, 'success');
